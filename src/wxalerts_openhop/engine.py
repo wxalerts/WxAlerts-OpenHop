@@ -18,7 +18,10 @@ from .text import MAX_NODE_NAME_BYTES, fits, message_body, text_budget, utf8_len
 
 log = logging.getLogger(__name__)
 
-TEST_TEXT = "WxAlerts test message. No action needed."
+TEST_TEXT = (
+    "TEST ONLY: WxAlerts is testing mesh warning delivery. "
+    "No weather emergency is being reported by this message."
+)
 MAX_WAITING = 4
 COMPANION_WAIT_SECONDS = 1.0
 

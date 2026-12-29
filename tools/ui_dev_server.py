@@ -56,6 +56,12 @@ if (new URLSearchParams(location.search).has("go")) location.replace("/plugins/w
 </script>
 """
 
+# The dev server has no radio connection; these examples are fabricated.
+TEST_TEXT = (
+    "TEST ONLY: WxAlerts is testing mesh warning delivery. "
+    "No weather emergency is being reported by this message."
+)
+
 LOCK = threading.Lock()
 STATE = {}
 
@@ -83,20 +89,85 @@ def entry(age, kind, event_type, text, outcome, request_id=None):
 
 def seed_history():
     rows = [
-        ("new", "TO.W", "Tornado Warning for Sedgwick County until 6:45 PM CDT", "sent"),
-        ("upgrade", "TO.W", "Tornado Warning (observed) for Butler County until 7:00 PM", "sent"),
+        (
+            "new",
+            "TO.W",
+            "NWS Tornado Warning: parts of Sedgwick County, KS until 6:45 PM CDT. Shelter now "
+            "in a sturdy building's lowest-floor interior room.",
+            "sent",
+        ),
+        (
+            "upgrade",
+            "TO.W",
+            "NWS Tornado Warning: parts of Sedgwick County, KS until 7 PM CDT. Tornado "
+            "confirmed. Shelter now in a lowest-floor interior room.",
+            "sent",
+        ),
         (
             "new",
             "SV.W",
-            "Severe Thunderstorm Warning for Harvey County until 7:15 PM",
+            "NWS Severe Thunderstorm Warning until 7:15 PM CDT for parts of Harvey County, KS. "
+            "Get inside and stay away from windows.",
             "heard_on_mesh",
         ),
-        ("new", "FF.W", "Flash Flood Warning for Reno County until 9:30 PM CDT", "rate_limited"),
-        ("new", "SQ.W", "Snow Squall Warning for Ellis County until 4:00 PM CST", "stale"),
-        ("new", "BZ.W", "Blizzard Warning for Sherman, Wallace and Thomas Counties", "too_long"),
-        ("new", "IS.W", "Ice Storm Warning for Saline County until 6:00 AM CST", "transmit_off"),
-        ("new", "EW.W", "Extreme Wind Warning for Monroe County until 2:00 AM EDT", "failed"),
-        ("test", None, "WxAlerts test message", "dry_run"),
+        (
+            "new",
+            "FF.W",
+            "NWS Flash Flood Warning until 9:30 PM CDT for parts of Reno County, KS. Move to "
+            "higher ground. Never drive through floodwater.",
+            "rate_limited",
+        ),
+        (
+            "new",
+            "SQ.W",
+            "NWS Snow Squall Warning until 4 PM CST for parts of Ellis County, KS. Sudden "
+            "whiteouts and icy roads. Delay travel.",
+            "stale",
+        ),
+        (
+            "new",
+            "BZ.W",
+            "NWS Blizzard Warning for parts of Sherman, Wallace and Thomas counties, KS until "
+            "8 PM CST. Whiteout conditions likely. Avoid travel.",
+            "dry_run",
+        ),
+        (
+            "new",
+            "IS.W",
+            "NWS Ice Storm Warning until 6 AM CST for parts of Saline County, KS. Dangerous "
+            "ice on roads and power lines. Avoid travel.",
+            "transmit_off",
+        ),
+        (
+            "new",
+            "EW.W",
+            "NWS Extreme Wind Warning until 2 AM EDT for parts of Monroe County, FL. Shelter "
+            "now in an interior room away from windows.",
+            "failed",
+        ),
+        (
+            "new",
+            "HU.W",
+            "NWS Hurricane Warning for parts of coastal Florida until 8 PM EDT Tue. Follow "
+            "local officials' instructions and evacuation orders.",
+            "dry_run",
+        ),
+        (
+            "new",
+            "TS.W",
+            "NWS Tsunami Warning for coastal Example County until 8 PM PDT. If in a tsunami "
+            "hazard zone, move inland or to higher ground now.",
+            "dry_run",
+        ),
+        (
+            "new",
+            "BZ.W",
+            "DEMO ONLY: This deliberately oversized message simulates a warning whose text "
+            "cannot be transmitted in one packet. It must be rejected without truncation. No "
+            "real alert.",
+            "too_long",
+        ),
+        ("test", None, TEST_TEXT, "dry_run"),
     ]
     return [
         entry(600 * (i + 1), kind, code, text, outcome)
@@ -222,7 +293,7 @@ def finish_test(request_id):
                 0,
                 "test",
                 None,
-                "WxAlerts test message",
+                TEST_TEXT,
                 "sent" if ok else "transmit_off",
                 request_id,
             ),

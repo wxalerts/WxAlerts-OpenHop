@@ -53,6 +53,13 @@ Unknown keys are ignored by the service and preserved by the page. A key with
 a wrong type or out of range value falls back to its default and is reported
 in `config_errors`; transmission is blocked while any error is present.
 
+## Alert narrative contract
+
+New and upgrade events supply the canonical `mesh_text` from the WxAlerts
+feed. See [Mesh warning narratives](mesh-narratives.md) for the recipient-facing
+editorial rules and 136-byte canonical budget. The relay does not rewrite the
+warning. Cancellations and expirations do not produce a broadcast.
+
 ## runtime.json
 
 Written atomically at least every 15 seconds and on every change.
@@ -86,7 +93,7 @@ Written atomically at least every 15 seconds and on every change.
       "kind": "new",
       "alert_id": "a1b2c3d4",
       "event_type": "TO.W",
-      "text": "Tornado Warning ...",
+      "text": "NWS Tornado Warning: parts of Sedgwick County, KS until 6:45 PM CDT. Shelter now in a sturdy building's lowest-floor interior room.",
       "outcome": "dry_run",
       "detail": "",
       "request_id": null

@@ -18,6 +18,18 @@ a MeshCore channel, from your [WxAlerts](https://wxalerts.org) account.
   Particularly Dangerous Situation. Cancellations and expirations are not
   sent. No reposts, no forecasts, no replies to commands.
 
+## What a warning looks like
+
+Each message identifies the official warning, the affected area, when the
+warning ends, and a practical action to stay safe. It is written for someone
+who may not have cellular or internet access. For a simulated example:
+
+> NWS Tornado Warning: parts of Sedgwick County, KS until 6:45 PM CDT. Shelter now in a sturdy building's lowest-floor interior room.
+
+See the [public safety narrative standard](docs/mesh-narratives.md) for the
+editorial contract and byte budget. The production WxAlerts feed is not yet
+implemented.
+
 ## Airtime
 
 The mesh is shared. Transmission is off until you turn it on, sends are capped,
@@ -69,12 +81,13 @@ To feed the service by hand, set `WXALERTS_OPENHOP_DEV_FEED` to a file and
 append one JSON event per line:
 
 ```json
-{"alert_id": "demo1", "kind": "new", "revision": 0, "event_type": "TO.W", "mesh_text": "Tornado Warning for Example County until 6:45 PM. demo1", "issued_at": 1798560000, "expires_at": 1798561800}
+{"alert_id": "demo1", "kind": "new", "revision": 0, "event_type": "TO.W", "mesh_text": "DEMO ONLY: Tornado Warning for Example County, KS until 10:30 AM CST. In a real warning, shelter in a sturdy building.", "issued_at": 1798560000, "expires_at": 1798561800}
 ```
 
-With transmission off, the page shows what would have been sent and nothing
-goes on air. Anything sent with transmission on reaches a real, shared mesh:
-use a private channel for testing.
+The example uses invented warning details and a fixed historical timestamp;
+use current test timestamps only for a dry run. Keep transmission off when
+injecting simulated warnings. The operator-requested test message is clearly
+marked as a test; use a private channel for on-air testing.
 
 ## License and contributing
 

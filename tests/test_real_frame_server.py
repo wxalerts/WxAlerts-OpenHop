@@ -15,7 +15,10 @@ from openhop_core.companion import CompanionBridge, CompanionFrameServer  # noqa
 from wxalerts_openhop.channels import channel_key  # noqa: E402
 from wxalerts_openhop.companion import CompanionClient  # noqa: E402
 
-TEXT = "Tornado Warning for Example County until 6:45 PM. a1b2c3d4"
+TEXT = (
+    "NWS Tornado Warning: parts of Sedgwick County, KS until 6:45 PM CDT. "
+    "Shelter now in a sturdy building's lowest-floor interior room."
+)
 
 
 def make_bridge(name: str, sent: list) -> CompanionBridge:
