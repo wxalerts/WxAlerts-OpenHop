@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 dist/
 build/
+
+# Optional dashboard development and browser checks
+node_modules/
+test-results/

@@ -1,0 +1,71 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const context = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, "ui/view.js"), "utf8"), context);
+const { TYPES, EXAMPLES, PREVIEW_BUDGET, readiness, transportBlocker } = context.window.WxView;
+
+function report(overrides = {}) {
+  return {
+    companion: { state: "connected", node_name: "WxAlerts" },
+    feed: { state: "connected", source: "live" },
+    transmit: { enabled: true, blocked_reason: null, warning_types_enabled: 9,
+      channel_name: "#wx", channel_index: 0, text_budget_bytes: 150 },
+    config_errors: [],
+    ...overrides
+  };
+}
+
+test("preview contains all nine documented example warnings, each fitting 136 UTF-8 bytes", () => {
+  const docs = fs.readFileSync(path.join(root, "docs/mesh-narratives.md"), "utf8");
+  assert.equal(PREVIEW_BUDGET, 136);
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), Object.keys(TYPES).sort());
+  for (const [code, text] of Object.entries(EXAMPLES)) {
+    assert.ok(docs.includes("| `" + code + "` | new | " + text + " |"), code);
+    assert.ok(text.startsWith("NWS " + TYPES[code]), code);
+    assert.ok(Buffer.byteLength(text, "utf8") <= PREVIEW_BUDGET, code);
+    assert.ok(text.endsWith("."), code);
+  }
+});
+
+test("only a current, identified live feed and prepared, enabled transport can be ready", () => {
+  const current = report();
+  assert.equal(readiness(current, true).tone, "ready");
+  assert.equal(readiness(current, true).title, "Ready to relay warnings");
+  for (const bad of [
+    report({ feed: { state: "not_configured", source: "none" } }),
+    report({ feed: { state: "connected", source: "developer" } }),
+    report({ feed: { state: "connected", detail: "Developer file feed." } }),
+    report({ feed: { state: "connected" } }),
+    report({ feed: { state: "connecting", source: "live" } }),
+    report({ feed: { state: "disconnected", source: "live" } }),
+    report({ companion: { state: "disconnected" } }),
+    report({ config_errors: ["Invalid configuration"] }),
+    report({ transmit: { ...current.transmit, enabled: false } }),
+    report({ transmit: { ...current.transmit, channel_name: null } }),
+    report({ transmit: { ...current.transmit, channel_index: null } }),
+    report({ transmit: { ...current.transmit, text_budget_bytes: 128 } }),
+    report({ transmit: { ...current.transmit, blocked_reason: "Channel key mismatch." } }),
+    report({ transmit: { ...current.transmit, warning_types_enabled: 0 } }),
+    report({ transmit: { ...current.transmit, warning_types_enabled: undefined } }),
+  ]) assert.notEqual(readiness(bad, true).tone, "ready", JSON.stringify(bad));
+  assert.equal(readiness(current, false).title, "Live warning status unavailable");
+  assert.equal(readiness(current, true, { transmit_enabled: false, channel_name: "#wx" }).title,
+    "Waiting for settings to take effect");
+  assert.equal(readiness(current, true, { transmit_enabled: true, channel_name: "#other" }).tone, "caution");
+  assert.notEqual(readiness(null, false).tone, "ready");
+});
+
+test("operator test transport can be ready without a live feed, but not without a current report or prepared channel", () => {
+  const current = report({ feed: { state: "not_configured", source: "none" } });
+  assert.equal(transportBlocker(current, true), "");
+  assert.ok(transportBlocker(current, false));
+  assert.ok(transportBlocker(report({ transmit: { ...current.transmit, channel_index: null } }), true));
+  assert.ok(transportBlocker(report({ transmit: { ...current.transmit, enabled: false } }), true));
+  assert.ok(transportBlocker(report({ config_errors: ["Invalid settings"] }), true));
+  assert.ok(transportBlocker(report({ transmit: { ...current.transmit, blocked_reason: "Wrong key" } }), true));
+});

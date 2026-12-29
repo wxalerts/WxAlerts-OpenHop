@@ -99,9 +99,14 @@ class App:
                 "last_error": client.last_error,
                 "channels": [{"index": i, "name": n} for i, n in client.channels],
             },
-            "feed": {"state": self.feed.state, "detail": self.feed.detail},
+            "feed": {
+                "source": self.feed.source,
+                "state": self.feed.state,
+                "detail": self.feed.detail,
+            },
             "transmit": {
                 "enabled": config.transmit_enabled,
+                "warning_types_enabled": len(config.event_types),
                 "blocked_reason": engine.blocked_reason() if config.transmit_enabled else None,
                 "channel_name": config.channel_name,
                 "channel_index": engine.channel_index,

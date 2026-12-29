@@ -46,6 +46,7 @@ def test_data_files():
             "ui/setup.js",
             "ui/app.js",
             "ui/styles.css",
+            "ui/logo.webp",
         ],
     }
     if not (ROOT / "ui" / "index.html").exists():
@@ -62,7 +63,8 @@ def build_fake_wheel(path: Path, version="0.1.0", extra=()):
     with zipfile.ZipFile(path, "w") as wheel:
         wheel.writestr(base + "openhop-plugin.json", json.dumps({"version": version}))
         ui = [
-            f"ui/{name}" for name in ("index.html", "view.js", "setup.js", "app.js", "styles.css")
+            f"ui/{name}"
+            for name in ("index.html", "view.js", "setup.js", "app.js", "styles.css", "logo.webp")
         ]
         for name in ("config.default.json", *ui):
             wheel.writestr(base + name, "")

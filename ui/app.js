@@ -2,7 +2,8 @@
   "use strict";
 
   const { TYPES, OUTCOMES, $, setText, setOptional, element,
-    normalizeChannel, channelError, renderChannelNames, renderStatus, renderHistory } = window.WxView;
+    normalizeChannel, channelError, renderChannelNames, renderStatus, renderHistory,
+    transportBlocker, initPreview } = window.WxView;
   const { api, isObject, unwrap, findCompanion, setUp, removeCompanion } = window.WxSetup;
   const PLUGIN_ID = "wxalerts.alerts";
   const POLL_MS = 5000;
@@ -33,6 +34,7 @@
   let busy = false;       // setting up or removing
   let saving = false;
   let testing = false;
+  let confirmedChannel = null;
   let pollTimer = 0;
 
   // Accepts {config}, {data: {config}} or a bare settings object.
@@ -72,8 +74,8 @@
     const outer = isObject(body.data) ? body.data : body;
     const data = outer.exists !== false && isObject(outer.runtime) && Object.keys(outer.runtime).length ? outer.runtime : null;
     runtime = data;
-    running = Boolean(data) && now - data.updated_at <= STALE_SECONDS;
-    renderStatus(runtime, running);
+    const age = data ? now - data.updated_at : Infinity;
+    running = Boolean(data) && Number.isFinite(age) && age >= -5 && age <= STALE_SECONDS;
     renderChannelNames(runtime);
     renderHistory(runtime);
     updateControls();
@@ -175,12 +177,14 @@
   function markField(key, message) {
     const input = $(key);
     setOptional(key + "-error", message);
+    const hint = key === "channel" ? "channel-hint" : "";
     if (message) {
       input.setAttribute("aria-invalid", "true");
-      input.setAttribute("aria-describedby", key + "-error");
+      input.setAttribute("aria-describedby", [hint, key + "-error"].filter(Boolean).join(" "));
     } else {
       input.removeAttribute("aria-invalid");
-      input.removeAttribute("aria-describedby");
+      if (hint) input.setAttribute("aria-describedby", hint);
+      else input.removeAttribute("aria-describedby");
     }
   }
 
@@ -222,19 +226,31 @@
   }
 
   function testBlocker() {
-    const companion = (runtime && runtime.companion) || {};
-    const tx = (runtime && runtime.transmit) || {};
-    if (!running) return "The service is not running.";
-    if (companion.state !== "connected") return "The companion is not connected.";
+    if (!saved) return "Waiting for settings.";
+    if (isDirty()) return "Save your settings before sending a test.";
     if (saved.transmit_enabled !== true) return "Turn on transmission and save.";
     if (!saved.channel_name) return "Choose a channel and save.";
-    return tx.blocked_reason || "";
+    const blocker = transportBlocker(runtime, running);
+    if (blocker) return blocker;
+    if (runtime.transmit.channel_name !== saved.channel_name) return "Waiting for the service to apply the selected channel.";
+    return "";
   }
 
   function updateControls() {
     if (!saved) return;
-    $("save").disabled = busy || saving || testing || !isDirty();
+    renderStatus(runtime, running, saved);
+    const dirty = isDirty();
+    const values = readForm();
+    setText("transmit-label", values.transmit_enabled ? "On" : "Off");
+    setText("type-count", values.types.length + " of " + CODES.length + " enabled");
+    if (saving) setText("save-status", "Saving settings.");
+    else if (dirty) setText("save-status", "Unsaved changes");
+    else if ($("save-status").textContent !== "Saved.") setText("save-status", "All settings saved");
+    $("save").disabled = busy || saving || testing || !dirty;
     $("remove").disabled = busy || saving || testing;
+    setText("test-description", saved.channel_name
+      ? "Send a clearly labeled test to " + saved.channel_name + " to check mesh transmission."
+      : "Choose a mesh channel to send a clearly labeled test message.");
     const blocker = testBlocker();
     $("test-button").disabled = busy || testing || saving || Boolean(blocker);
     setOptional("test-reason", testing ? "" : blocker);
@@ -247,14 +263,22 @@
   }
 
   function askToSend() {
-    setText("confirm-text", "Send one test message to " + saved.channel_name +
+    if (busy || saving || testing || testBlocker()) return;
+    confirmedChannel = saved.channel_name;
+    setText("confirm-text", "Send one test message to " + confirmedChannel +
       "? Everyone on that channel will see it.");
     $("confirm").returnValue = "cancel";
     $("confirm").showModal();
   }
 
   async function sendTest() {
-    if ($("confirm").returnValue !== "send" || testBlocker()) return;
+    const channel = confirmedChannel;
+    confirmedChannel = null;
+    if ($("confirm").returnValue !== "send") return;
+    if (busy || saving || testing || testBlocker() || !saved || saved.channel_name !== channel) {
+      setText("test-result", "Test message not sent. Check the current channel and status, then try again.");
+      return;
+    }
     const id = newId();
     testing = true;
     updateControls();
@@ -276,7 +300,10 @@
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       // A failed read is retried until the deadline.
-      await loadRuntime().catch(() => {});
+      await loadRuntime().catch(() => {
+        running = false;
+        updateControls();
+      });
       const result = check();
       if (result) return result;
     }
@@ -343,6 +370,7 @@
   }
 
   function start() {
+    initPreview();
     for (const code of CODES) {
       const label = element("label", undefined, "check");
       const box = element("input");

@@ -28,6 +28,8 @@ def test_make_feed():
     assert isinstance(make_feed({}), NullFeed)
     assert isinstance(make_feed({"WXALERTS_OPENHOP_DEV_FEED": ""}), NullFeed)
     assert isinstance(make_feed({"WXALERTS_OPENHOP_DEV_FEED": "/x"}), DevFileFeed)
+    assert make_feed({}).source == "none"
+    assert make_feed({"WXALERTS_OPENHOP_DEV_FEED": "/x"}).source == "developer"
 
 
 def test_dev_feed_tails_new_lines_only(tmp_path):

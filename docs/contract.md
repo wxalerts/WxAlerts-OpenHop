@@ -75,9 +75,10 @@ Written atomically at least every 15 seconds and on every change.
     "last_error": null,
     "channels": [{"index": 0, "name": "Public"}]
   },
-  "feed": {"state": "not_configured", "detail": "Account sign-in is not available in this version."},
+  "feed": {"source": "none", "state": "not_configured", "detail": "Account sign-in is not available in this version."},
   "transmit": {
     "enabled": false,
+    "warning_types_enabled": 9,
     "blocked_reason": null,
     "channel_name": null,
     "channel_index": null,
@@ -102,6 +103,11 @@ Written atomically at least every 15 seconds and on every change.
 - Times are Unix seconds.
 - `companion.state`: `connecting`, `connected` or `disconnected`.
 - `feed.state`: `not_configured`, `connecting`, `connected` or `disconnected`.
+- `feed.source`: `none` for the unconfigured feed, `developer` for the local
+  test file, or `live` for a future authenticated production feed. A connected
+  developer or unidentified feed does not establish live warning readiness.
+- `transmit.warning_types_enabled`: the number of configured warning types
+  currently applied by the service (zero means no warnings are selected).
 - `transmit.blocked_reason`: null, or one short sentence saying why nothing can
   be sent even though `enabled` is true (no channel chosen, companion name too
   long, settings errors, the channel has a different key on the companion, the
@@ -109,6 +115,10 @@ Written atomically at least every 15 seconds and on every change.
   up).
 - `transmit.channel_name` is the chosen name; `transmit.channel_index` is where
   it is on the companion, or null while it is not there.
+- The dashboard reports readiness only from a fresh service status, the live
+  feed, an enabled relay, a prepared companion/channel, and a nonzero warning
+  type count. Readiness does not guarantee reception by a mesh radio. The preview
+  uses illustrative examples locally; selecting an example never requests a send.
 - `history`: newest first, at most 50 entries. `kind` is `new`, `upgrade` or
   `test`. `request_id` is the `test_request.id` for a test, otherwise null.
 - `outcome`:

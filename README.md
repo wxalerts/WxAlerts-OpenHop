@@ -75,6 +75,23 @@ python3 tools/ui_dev_server.py
 Then open the address it prints. `--scenario` picks `setup`, `ready`,
 `fresh`, `disconnected` or `blocked`.
 
+The dashboard shows live-warning readiness independently of the relay switch.
+The message preview uses illustrative text only; selecting a sample never
+transmits it. The actual test transmission still requires a separate
+confirmation and a prepared, enabled channel.
+
+Run the local dashboard checks (Node.js 22 or newer):
+
+```sh
+node --test tests/dashboard_unit.cjs
+npm install --no-save --no-package-lock playwright@1.62.1
+npx playwright install chromium
+node --test tests/dashboard_browser.cjs
+```
+
+The browser checks use the offline developer server, not a repeater or radio.
+CI also runs them and publishes desktop and mobile preview screenshots.
+
 The settings and status files the service and the page share are described in
 [docs/contract.md](docs/contract.md).
 

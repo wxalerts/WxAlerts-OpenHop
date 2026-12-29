@@ -91,13 +91,13 @@ def _test_request(value: object) -> str | None:
 LABELS = {
     "companion_host": "Companion host",
     "companion_port": "Companion port",
-    "transmit_enabled": "Send warnings on the mesh",
-    "channel_name": "Channel",
+    "transmit_enabled": "Relay weather warnings",
+    "channel_name": "Destination channel",
     "path_hash_mode": "Path hash mode",
     "event_types": "Warning types",
-    "min_seconds_between_sends": "Seconds between sends",
-    "send_jitter_seconds": "Wait before sending",
-    "stale_after_seconds": "Drop warnings older than",
+    "min_seconds_between_sends": "Minimum spacing",
+    "send_jitter_seconds": "Random send delay",
+    "stale_after_seconds": "Maximum warning age",
     "log_level": "Log level",
     "test_request": "Test message request",
 }

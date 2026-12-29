@@ -72,9 +72,14 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
             "last_error": None,
             "channels": [{"index": 0, "name": "Public"}, {"index": 2, "name": "Alerts"}],
         }
-        assert data["feed"]["state"] == "not_configured"
+        assert data["feed"] == {
+            "state": "not_configured",
+            "source": "none",
+            "detail": "Account sign-in is not available in this version.",
+        }
         assert data["transmit"] == {
             "enabled": False,
+            "warning_types_enabled": 9,
             "blocked_reason": None,
             "channel_name": "Public",
             "channel_index": 0,

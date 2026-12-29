@@ -25,6 +25,7 @@ FILES = {
     "view.js": ("view.js", "text/javascript"),
     "setup.js": ("setup.js", "text/javascript"),
     "styles.css": ("styles.css", "text/css"),
+    "logo.webp": ("logo.webp", "image/webp"),
 }
 DEFAULTS = {
     "companion_host": "127.0.0.1",
@@ -250,11 +251,13 @@ def runtime():
             "channels": [{"index": i, "name": n} for i, n in enumerate(names)],
         },
         "feed": {
+            "source": "none",
             "state": "not_configured",
             "detail": "Account sign-in is not available in this version.",
         },
         "transmit": {
             "enabled": bool(settings.get("transmit_enabled")),
+            "warning_types_enabled": len(settings.get("event_types", DEFAULTS["event_types"])),
             "blocked_reason": blocked_reason(),
             "channel_name": name,
             "channel_index": names.index(name) if name in names else None,

@@ -21,6 +21,7 @@ EventCallback = Callable[[AlertEvent], None]
 
 
 class Feed(Protocol):
+    source: str
     state: str
     detail: str
 
@@ -28,6 +29,7 @@ class Feed(Protocol):
 
 
 class NullFeed:
+    source = "none"
     state = "not_configured"
     detail = "Account sign-in is not available in this version."
 
@@ -38,6 +40,7 @@ class NullFeed:
 class DevFileFeed:
     """Developers only: tails a JSON lines file."""
 
+    source = "developer"
     state = "connected"
     detail = "Developer file feed."
 
