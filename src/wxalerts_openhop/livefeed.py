@@ -7,6 +7,7 @@ import json
 import logging
 from datetime import datetime
 
+from .compose import HAZARDS, compose, threat_level
 from .events import AlertEvent, parse_event
 from .link import Link, alerts_topic
 
@@ -16,10 +17,13 @@ SIGN_IN = "Sign in to receive warnings."
 NO_TOPIC = "WxAlerts has not given this Repeater a warning feed. Sign out, then sign in again."
 
 
-def _seconds(value: object) -> float:
+def _time(value: object) -> datetime:
     if not isinstance(value, str):
         raise ValueError("a time is missing")
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        raise ValueError("a time has no zone")
+    return moment
 
 
 def event_from_alert(payload: bytes) -> AlertEvent | None:
@@ -28,24 +32,27 @@ def event_from_alert(payload: bytes) -> AlertEvent | None:
     if not isinstance(data, dict) or data.get("v") != 2:
         raise ValueError("not a version 2 alert message")
     ended = data.get("status") != "active"
-    mesh = data.get("mesh")
-    if not ended and mesh is None:
-        return None
-    mesh = mesh if isinstance(mesh, dict) else {}
-    level = mesh.get("level", 0)
+    level = threat_level(data.get("threat"))
     # A higher threat is news now, however long ago the warning was first issued.
-    raised = isinstance(level, int) and level > 0
+    issued = _time(data.get("published_at" if level else "issued_at"))
+    ends = _time(data.get("ends") or data.get("expires") or data.get("published_at"))
+    text = ""
+    if not ended:
+        first = data.get("issued_at")
+        text = compose(data, None if first is None else _time(first), ends)
+        if text is None:
+            if data.get("significance") == "W" and data.get("phenomena") in HAZARDS:
+                log.warning("No message could be written for warning %s", data.get("id"))
+            return None
     return parse_event(
         {
             "alert_id": data.get("id"),
             "kind": "cancel" if ended else "new",
             "revision": level,
             "event_type": f"{data.get('phenomena')}.{data.get('significance')}",
-            "mesh_text": mesh.get("text", ""),
-            "issued_at": _seconds(data.get("published_at" if raised else "issued_at")),
-            "expires_at": _seconds(
-                data.get("ends") or data.get("expires") or data.get("published_at")
-            ),
+            "mesh_text": text,
+            "issued_at": issued.timestamp(),
+            "expires_at": ends.timestamp(),
         }
     )
 

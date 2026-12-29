@@ -31,11 +31,16 @@ revision numbers, or delivery state in the broadcast.
 
 ## Feed and size contract
 
-The future authenticated WxAlerts feed owns canonical `mesh_text` creation
-from the authoritative alert, not the repeater. Produce the same deterministic
-text for the same warning revision across repeaters so that the existing
-text-based duplicate suppression works. An upgraded message must still
-identify the warning and area, not merely say "upgrade."
+The plugin writes the text from the alert data WxAlerts sends
+(`src/wxalerts_openhop/compose.py`). Nothing in it depends on the account or the
+repeater, so repeaters on the same version produce the same text for the same
+warning and the text-based duplicate suppression works. An upgraded message must
+still identify the warning and area, not merely say "upgrade."
+
+County and zone names and time zones come from the bundled
+`ugc.tsv`, built by `tools/make_ugc_table.py` from the
+[NWS zone and county correlation file](https://www.weather.gov/gis/ZoneCounty)
+(16 April 2026 edition). Times are shown in the first named place's zone.
 
 Use at most **136 UTF-8 bytes** for canonical messages, including punctuation
 and spaces. The transport permits 160 bytes for the node name, ": ", and text
@@ -46,9 +51,9 @@ invent a geographic simplification. If a faithful warning cannot be expressed
 within the budget, report the inability to produce a canonical message rather
 than knowingly sending misleading text.
 
-The plugin does not generate or interpret warning narratives locally. It
-validates the event and relays the supplied message; it does not infer missing
-facts. The authenticated feed is not implemented by the scaffold.
+When space is short the message names fewer places and counts the rest, then
+drops optional hail and wind detail and uses a shorter action. If it still does
+not fit, or no code is known, nothing is sent and the service logs it.
 
 ## What the plugin checks
 

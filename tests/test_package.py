@@ -71,6 +71,7 @@ def build_fake_wheel(path: Path, version="0.1.0", extra=()):
             info + "entry_points.txt",
             "[console_scripts]\nwxalerts-openhop = wxalerts_openhop.main:main\n",
         )
+        wheel.writestr("wxalerts_openhop/ugc.tsv", "")
         for name in extra:
             wheel.writestr(name, "")
 
