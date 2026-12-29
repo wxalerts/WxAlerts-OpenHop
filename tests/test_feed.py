@@ -80,7 +80,10 @@ def alert(**changes):
         "published_at": "2026-06-01T23:20:00Z",
         "ends": "2026-06-01T23:45:00Z",
         "expires": None,
-        "mesh": {"text": "NWS Tornado Warning. Take shelter now.", "level": 0},
+        "ugc": ["KSC173"],
+        "geometry_source": "polygon",
+        "threat": None,
+        "origin": "nws",
     }
     return json.dumps(body | changes).encode()
 
@@ -88,17 +91,19 @@ def alert(**changes):
 def test_a_warning_message_becomes_an_event():
     event = event_from_alert(alert())
     assert (event.alert_id, event.kind, event.event_type) == ("52HcPf5Z", "new", "TO.W")
+    assert event.mesh_text.startswith("NWS Tornado Warning: parts of Sedgwick County, KS")
     assert event.expires_at - event.issued_at == 45 * 60
 
 
 def test_a_raised_threat_is_dated_when_it_was_published():
-    event = event_from_alert(alert(mesh={"text": "NWS TORNADO EMERGENCY.", "level": 5}))
+    event = event_from_alert(alert(threat={"level": "emergency", "tornado_emergency": True}))
     assert (event.revision, event.expires_at - event.issued_at) == (5, 25 * 60)
 
 
 def test_an_ended_warning_cancels_and_one_without_text_is_ignored():
-    assert event_from_alert(alert(status="cancelled", mesh=None)).kind == "cancel"
-    assert event_from_alert(alert(mesh=None)) is None
+    assert event_from_alert(alert(status="cancelled", ugc=[])).kind == "cancel"
+    assert event_from_alert(alert(ugc=[])) is None
+    assert event_from_alert(alert(significance="A")) is None
 
 
 def test_the_alert_topic_is_named_by_account_key_or_id():

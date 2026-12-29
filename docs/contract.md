@@ -102,12 +102,15 @@ and `detail` is empty or one sentence for the operator.
 On the same connection the service subscribes to `V2/{account}/NWS/#`, where
 `{account}` is the login's `v2_key`, else its `v2_user_id`. That topic carries
 the alerts of the account's saved places, so those places are the Repeater's
-area. A message is relayed from its `mesh` object, `{"text", "level"}`; one with
-`mesh` null is ignored. `level` is the threat level: a higher one than already
-handled for that alert is an upgrade. A message whose `status` is not `active`
-drops anything still waiting for that alert. Nothing is retained or backfilled,
-and a warning first issued longer ago than `stale_after_seconds` is not
-announced unless its `level` is above 0.
+area. The plugin writes each message's text
+itself from `phenomena`, `significance`, `ugc`, `ends` (or `expires`),
+`geometry_source`, `threat` and `origin` (see
+[Mesh warning narratives](mesh-narratives.md)). An alert it has no wording for,
+or with no known county or zone code, is ignored. `threat.level` ranks the
+warning: a higher one than already handled for that alert is an upgrade. A
+message whose `status` is not `active` drops anything still waiting for that
+alert. Nothing is retained or backfilled, and a warning first issued longer ago
+than `stale_after_seconds` is not announced unless its `threat.level` is set.
 
 Every request has a time limit. An HTTPS step gets 15 seconds and the whole
 request 30. Opening the MQTT connection gets 30 seconds, and a silent one is
@@ -116,10 +119,9 @@ often, up to every two minutes.
 
 ## Alert narrative contract
 
-New and upgrade events supply the canonical `mesh_text` from the WxAlerts
-feed. See [Mesh warning narratives](mesh-narratives.md) for the recipient-facing
-editorial rules and 136-byte canonical budget. The relay does not rewrite the
-warning. Cancellations and expirations do not produce a broadcast.
+The plugin writes the warning text from the alert's fields. See
+[Mesh warning narratives](mesh-narratives.md) for the editorial rules and the
+136-byte budget. Cancellations and expirations do not produce a broadcast.
 
 ## runtime.json
 

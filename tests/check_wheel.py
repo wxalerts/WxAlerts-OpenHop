@@ -21,6 +21,9 @@ def check_wheel(path: str) -> list[str]:
             if {".venv", "__pycache__", "tests"} & set(parts) or name.endswith((".db", ".log")):
                 problems.append(f"unwanted member: {name}")
 
+        if "wxalerts_openhop/ugc.tsv" not in names:
+            problems.append("missing the county and zone table")
+
         manifests = [n for n in names if PurePosixPath(n).name == "openhop-plugin.json"]
         if len(manifests) != 1 or PLUGIN_DIR not in manifests[0]:
             problems.append(f"expected one openhop-plugin.json under {PLUGIN_DIR}")
