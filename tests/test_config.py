@@ -96,3 +96,22 @@ def test_invalid_channel_names(tmp_path, name):
     config, errors = load(tmp_path, {"channel_name": name})
     assert config.channel_name is None
     assert len(errors) == 1 and errors[0].startswith(LABELS["channel_name"] + " ")
+
+
+def test_account_request(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(
+        json.dumps({"account_request": {"id": "a", "action": "finish", "code": "c", "state": "s"}})
+    )
+    config, errors = load_config(path)
+    assert errors == []
+    request = config.account_request
+    assert (request.id, request.action, request.code, request.state) == ("a", "finish", "c", "s")
+    for bad in (5, {}, {"id": "a"}, {"id": "a", "action": "x"}, {"id": "", "action": "sign_out"}):
+        path.write_text(json.dumps({"account_request": bad}))
+        config, errors = load_config(path)
+        assert config.account_request is None and len(errors) == 1
+    path.write_text(
+        json.dumps({"account_request": {"id": "a", "action": "finish", "state": "s" * 2049}})
+    )
+    assert load_config(path)[1]

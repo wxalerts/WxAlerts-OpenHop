@@ -150,8 +150,8 @@
     };
     if (feed.state === "not_configured") return {
       title: "Not relaying live warnings",
-      detail: "The repeater is connected, but the WxAlerts weather feed has not been set up.",
-      label: "Setup incomplete", tone: "caution"
+      detail: feed.detail || "The WxAlerts weather feed is not available.",
+      label: "No live feed", tone: "caution"
     };
     if (feed.state !== "connected") return {
       title: "Not relaying live warnings",

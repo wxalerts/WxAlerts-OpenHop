@@ -142,3 +142,83 @@ test("dashboard scenarios, preview, save, real test confirmation, and setup life
     server.child.kill();
   }
 });
+
+test("sign in, return, refusals and sign out", { timeout: 90000 }, async () => {
+  const server = await startServer();
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ viewport: { width: 1024, height: 900 }, colorScheme: "dark" });
+    const errors = [];
+    page.on("pageerror", error => errors.push(String(error)));
+    const requests = [];
+    page.on("request", request => {
+      if (request.method() !== "POST" || !request.url().includes("/api/plugins/settings")) return;
+      const asked = request.postDataJSON().config.account_request;
+      if (asked) requests.push(asked);
+    });
+    // Stands in for wxalerts.org: every sign-in comes straight back with `answer`.
+    let answer = "";
+    await page.route("https://auth.wxalerts.org/**", route => route.fulfill({
+      status: 302, headers: { location: server.base + "/plugins/wxalerts.alerts/#state=s&" + answer }
+    }));
+    const artifacts = path.join(root, "test-results");
+    await fs.mkdir(artifacts, { recursive: true });
+    const state = text => page.waitForFunction(
+      wanted => document.getElementById("account-state").textContent === wanted, text, { timeout: 20000 });
+    const detail = text => page.waitForFunction(
+      wanted => document.getElementById("account-detail").textContent.includes(wanted), text, { timeout: 20000 });
+
+    await go(page, server.base, "ready");
+    await state("Not connected");
+    const box = await page.locator("#sign-in").boundingBox();
+    assert.ok(box.y + box.height < 900 && box.height >= 44, "sign in is visible without scrolling");
+
+    answer = "error=access_denied";
+    await page.locator("#sign-in").click();
+    await detail("was not finished");
+    assert.ok(!page.url().includes("state="), "the result is cleared from the address bar");
+    assert.equal(requests[0].action, "sign_in");
+    assert.equal(requests[0].return_url, server.base + "/plugins/wxalerts.alerts/");
+    assert.equal(requests[0].name, "Hilltop");
+    assert.equal(requests[1].action, "finish");
+    assert.equal(requests[1].code, "");
+
+    answer = "code=plan";
+    await page.locator("#sign-in:enabled").click();
+    await detail("Personal or Family");
+    assert.equal(await page.locator("#account-link").getAttribute("href"), "https://wxalerts.org/pricing/");
+
+    answer = "code=good";
+    await page.locator("#sign-in:enabled").click();
+    await state("Connected");
+    await page.locator("#sign-out:enabled").waitFor();
+    assert.ok(await page.locator("#sign-in").isHidden());
+    assert.equal(await page.evaluate(() => document.activeElement.id), "sign-out");
+    for (const theme of ["dark", "light"]) {
+      for (const width of [1024, 768, 390, 320]) await assertNoOverflow(page, width, theme);
+    }
+    await assertNoOverflow(page, 390, "light");
+    await page.screenshot({ path: path.join(artifacts, "account-mobile.png") });
+    await assertNoOverflow(page, 1024, "dark");
+
+    // A later settings save must not repeat an old request.
+    const before = requests.length;
+    await page.fill("#channel", "weather");
+    await page.locator("#save").click();
+    await page.waitForFunction(() => document.getElementById("save-status").textContent === "Saved.");
+    assert.equal(requests.length, before);
+
+    await page.locator("#sign-out").click();
+    await page.locator("#confirm-sign-out button[value='cancel']").click();
+    assert.equal(requests.length, before);
+    await page.locator("#sign-out").click();
+    await page.locator("#confirm-sign-out button[value='sign-out']").click();
+    await state("Not connected");
+    assert.equal(requests.at(-1).action, "sign_out");
+    assert.deepEqual(errors, []);
+  } finally {
+    if (browser) await browser.close();
+    server.child.kill();
+  }
+});

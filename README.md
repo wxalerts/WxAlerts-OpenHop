@@ -14,9 +14,9 @@ messages on a MeshCore device without needing a mobile data connection of
 their own.
 
 > [!IMPORTANT]
-> **Currently in development.** The dashboard, companion setup and test
-> messaging are implemented. WxAlerts account sign-in, area selection and the
-> live weather feed are not available yet. There is no public release to
+> **Currently in development.** The dashboard, companion setup, account
+> sign-in and test messaging are implemented. Area selection and the live
+> weather feed are not available yet. There is no public release to
 > install, and the plugin should not be relied on for live weather warnings.
 
 ## What a warning will look like
@@ -100,15 +100,20 @@ test the relay:
    the openHop Repeater's **Plugins** page.
 2. Open **WxAlerts** and select **Set up**. The plugin creates its own
    companion identity; you don't need to enter a host or port.
-3. Select your destination channel and the warning types to relay.
-4. Enable **Relay weather warnings** and save your settings. If testing,
+3. Select **Sign in** and connect your WxAlerts account. Your browser opens
+   wxalerts.org and returns to your Repeater.
+4. Select your destination channel and the warning types to relay.
+5. Enable **Relay weather warnings** and save your settings. If testing,
    use a dedicated test channel and let your mesh community know.
-5. Check the dashboard status and, if desired, confirm a test transmission.
+6. Check the dashboard status and, if desired, confirm a test transmission.
 
-Connecting a Personal or Family WxAlerts account and selecting the area to
-monitor are planned for the live-feed integration, with one repeater per
-account. Until then, the dashboard can be used for testing, but an enabled
-relay does **not** mean live weather warnings are being received.
+A Personal or Family WxAlerts account connects one repeater. The plugin never
+sees your password, and you can disconnect the repeater from its dashboard or
+from your account on wxalerts.org.
+
+Selecting the area to monitor is planned for the live-feed integration. Until
+then, the dashboard can be used for testing, but an enabled relay does **not**
+mean live weather warnings are being received.
 
 When live delivery becomes available, the repeater will need a working
 connection to the WxAlerts service. MeshCore radio coverage and equipment
@@ -117,8 +122,8 @@ availability also affect whether the messages reach recipients.
 ### Removing WxAlerts
 
 Open **Advanced transmission settings** in the WxAlerts dashboard and choose
-the option to remove the companion. This turns transmission off and removes
-the WxAlerts companion identity. You can then uninstall the plugin from the
+the option to remove the companion. This turns transmission off, disconnects
+your WxAlerts account and removes the WxAlerts companion identity. You can then uninstall the plugin from the
 Repeater's Plugins page.
 
 ## An additional layer of weather awareness

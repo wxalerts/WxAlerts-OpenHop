@@ -21,9 +21,9 @@ def documented_examples():
     return re.findall(r"^\| `[A-Z]{2}\.[A-Z]` \| \w+ \| (.+) \|$", doc, re.MULTILINE)
 
 
-def readme_feed_line():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    return json.loads(re.search(r"```json\n(.*?)\n```", readme, re.DOTALL).group(1))
+def guide_feed_line():
+    guide = (ROOT / "docs" / "development.md").read_text(encoding="utf-8")
+    return json.loads(re.search(r"```json\n(.*?)\n```", guide, re.DOTALL).group(1))
 
 
 def test_a_complete_narrative_passes():
@@ -83,7 +83,7 @@ def test_tests_and_demonstrations_are_marked_and_do_not_claim_the_authority():
     assert is_marked_test(TEST_TEXT)
     assert check(TEST_TEXT) is None
     assert all(marker.isupper() and "ONLY" in marker for marker in TEST_MARKERS)
-    demo = readme_feed_line()["mesh_text"]
+    demo = guide_feed_line()["mesh_text"]
     assert is_marked_test(demo)
     assert check(demo) is None
     assert not is_marked_test("NWS Tornado Warning. TEST ONLY: no.")

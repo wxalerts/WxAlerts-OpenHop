@@ -24,6 +24,7 @@ FILES = {
     "app.js": ("app.js", "text/javascript"),
     "view.js": ("view.js", "text/javascript"),
     "setup.js": ("setup.js", "text/javascript"),
+    "account.js": ("account.js", "text/javascript"),
     "styles.css": ("styles.css", "text/css"),
     "logo.webp": ("logo.webp", "image/webp"),
 }
@@ -39,6 +40,7 @@ DEFAULTS = {
     "stale_after_seconds": 300,
     "log_level": "INFO",
     "test_request": None,
+    "account_request": None,
 }
 CHANNELS = ["Public", "#wxalerts-test", "#emergency"]
 HELPER = """<!doctype html>
@@ -199,8 +201,46 @@ def set_scenario(name):
         companions=[] if name == "setup" else [companion_entry("wxalerts", 5050)],
         busy_ports=set(),
         created_at=0.0,
+        account=account_status("signed_out"),
         history=[] if name in ("setup", "fresh") else seed_history(),
     )
+
+
+def account_status(state, detail="", code=None, request_id=None, url=None):
+    return {
+        "state": state,
+        "detail": detail,
+        "code": code,
+        "request_id": request_id,
+        "authorize_url": url,
+    }
+
+
+def finish_account(request):
+    """Codes: "plan" and "used" are refused, no code is a cancelled sign-in, others work."""
+    result = account_status("signed_out", request_id=request["id"])
+    if request["action"] == "sign_in":
+        result["authorize_url"] = "https://auth.wxalerts.org/application/o/authorize/?state=dev"
+    elif request["action"] == "finish":
+        code = request.get("code")
+        if code == "plan":
+            result.update(
+                code="plan_required",
+                detail="Your WxAlerts account needs a Personal or Family plan to connect a "
+                "Repeater.",
+            )
+        elif code == "used":
+            result.update(
+                code="instance_limit",
+                detail="Another Repeater is connected to this account. Remove it on "
+                "wxalerts.org, then sign in.",
+            )
+        elif code:
+            result["state"] = "signed_in"
+        else:
+            result["detail"] = "Sign-in was not finished."
+    with LOCK:
+        STATE["account"] = result
 
 
 def own_companion():
@@ -240,7 +280,7 @@ def runtime():
     name = settings.get("channel_name")
     names = channel_names() if up else []
     return {
-        "version": "0.1.1",
+        "version": "0.2.2",
         "updated_at": time.time() - (600 if scenario == "disconnected" else 2),
         "companion": {
             "state": "connected" if up else "disconnected",
@@ -250,10 +290,11 @@ def runtime():
             "last_error": None if up else "Connection refused",
             "channels": [{"index": i, "name": n} for i, n in enumerate(names)],
         },
+        "account": STATE["account"],
         "feed": {
             "source": "none",
             "state": "not_configured",
-            "detail": "Account sign-in is not available in this version.",
+            "detail": "Live warnings are not available in this version.",
         },
         "transmit": {
             "enabled": bool(settings.get("transmit_enabled")),
@@ -311,6 +352,10 @@ def save(config):
     if isinstance(request, dict) and request.get("id") not in STATE["seen"]:
         STATE["seen"].add(request.get("id"))
         threading.Timer(1.0, finish_test, [request.get("id")]).start()
+    request = config.get("account_request")
+    if isinstance(request, dict) and request["id"] not in STATE["seen"]:
+        STATE["seen"].add(request["id"])
+        threading.Timer(0.5, finish_account, [request]).start()
 
 
 def get_data(path):
@@ -321,7 +366,7 @@ def get_data(path):
     if path == "/api/identities":
         return {"configured_companions": STATE["companions"]}
     if path == "/api/stats":
-        return {"config": {"mesh": {"path_hash_mode": 1}}}
+        return {"config": {"node_name": "Hilltop", "mesh": {"path_hash_mode": 1}}}
     return None
 
 

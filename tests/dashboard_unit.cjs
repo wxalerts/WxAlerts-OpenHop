@@ -69,3 +69,35 @@ test("operator test transport can be ready without a live feed, but not without 
   assert.ok(transportBlocker(report({ config_errors: ["Invalid settings"] }), true));
   assert.ok(transportBlocker(report({ transmit: { ...current.transmit, blocked_reason: "Wrong key" } }), true));
 });
+
+const account = { window: {}, URLSearchParams };
+vm.runInNewContext(fs.readFileSync(path.join(root, "ui/account.js"), "utf8"), account);
+const { readReturn, describe, canOpen } = account.window.WxAccount;
+
+test("a sign-in result is read from the fragment, then the query, and nothing else", () => {
+  const plain = (value) => value && { ...value };
+  assert.deepEqual(plain(readReturn("#code=c&state=s", "")), { code: "c", state: "s" });
+  assert.deepEqual(plain(readReturn("", "?code=c&state=s")), { code: "c", state: "s" });
+  assert.deepEqual(plain(readReturn("#error=access_denied&state=s&code=c", "")), { code: "", state: "s" });
+  for (const hash of ["", "#", "#section", "#code=c", "#state=s"]) assert.equal(readReturn(hash, ""), null);
+});
+
+test("the account panel offers one action and only opens the WxAlerts sign-in page", () => {
+  const show = (state, extra) => describe({ account: { state, ...extra } }, true);
+  assert.equal(show("signed_out").action, "sign_in");
+  assert.equal(show("signed_in").action, "sign_out");
+  assert.equal(show("paused", { code: "plan_required" }).action, "sign_out");
+  assert.equal(show("signing_in").action, "");
+  assert.equal(show("signed_out", { code: "instance_limit" }).link.href, "https://wxalerts.org/account/");
+  const linked = (state, detail) => describe({ account: { state: "signed_in" }, connection: { state, detail } }, true);
+  assert.deepEqual([linked("connected").title, linked("connected").tone], ["Connected", "ready"]);
+  assert.deepEqual([linked("connecting").title, linked("connecting").tone], ["Connecting", ""]);
+  const lost = linked("disconnected", "Lost.");
+  assert.deepEqual([lost.title, lost.detail, lost.tone, lost.action], ["Connection lost", "Lost.", "caution", "sign_out"]);
+  assert.equal(describe({}, true).action, "");
+  assert.equal(describe({ account: { state: "signed_in" } }, false).action, "");
+  assert.ok(canOpen("https://auth.wxalerts.org/application/o/authorize/?x=1"));
+  for (const url of [null, "javascript:alert(1)", "https://auth.wxalerts.org.evil.example/application/o/authorize/?"]) {
+    assert.ok(!canOpen(url));
+  }
+});

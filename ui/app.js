@@ -21,7 +21,8 @@
     send_jitter_seconds: 8,
     stale_after_seconds: 300,
     log_level: "INFO",
-    test_request: null
+    test_request: null,
+    account_request: null
   };
   const NUMBERS = ["min_seconds_between_sends", "send_jitter_seconds", "stale_after_seconds"];
   const FIELDS = ["channel", ...NUMBERS];
@@ -36,6 +37,9 @@
   let testing = false;
   let confirmedChannel = null;
   let pollTimer = 0;
+  let account = null;     // the account panel
+  let returned = window.WxAccount.readReturn(location.hash, location.search);
+  if (returned) history.replaceState(null, "", location.pathname);
 
   // Accepts {config}, {data: {config}} or a bare settings object.
   function storedSettings(body) {
@@ -60,12 +64,13 @@
     storedPort = "companion_port" in stored ? stored.companion_port : null;
     saved = Object.assign({}, DEFAULTS, stored);
     delete saved.channel_index; // replaced by channel_name
+    saved.account_request = null; // each request is written once
     fillForm();
   }
 
   async function saveSettings(config) {
     await api("/api/plugins/settings", { method: "POST", payload: { id: PLUGIN_ID, restart: false, config } });
-    saved = config;
+    saved = Object.assign({}, config, { account_request: null });
     storedPort = config.companion_port;
   }
 
@@ -112,6 +117,11 @@
         if (view === "page") await loadRuntime();
         show(false);
         setOptional("load-error", "");
+        if (returned && view === "page" && saved) {
+          const result = returned;
+          returned = null;
+          await account.finish(result);
+        }
       } catch (error) {
         if (!error.signedOut) {
           running = false;
@@ -239,6 +249,7 @@
   function updateControls() {
     if (!saved) return;
     renderStatus(runtime, running, saved);
+    account.render(runtime, running);
     const dirty = isDirty();
     const values = readForm();
     setText("transmit-label", values.transmit_enabled ? "On" : "Off");
@@ -351,7 +362,7 @@
     setText("remove-error", "");
     let off = false;
     try {
-      await saveSettings(Object.assign({}, saved, { transmit_enabled: false }));
+      await saveSettings(Object.assign({}, saved, { transmit_enabled: false, account_request: { id: newId(), action: "sign_out" } }));
       off = true;
       fillForm();
       await removeCompanion();
@@ -369,8 +380,33 @@
     updateControls();
   }
 
+  async function nodeName() {
+    try {
+      const { body } = await api("/api/stats");
+      const stats = isObject(body.config) ? body : unwrap(body);
+      return String(stats.config.node_name || "").slice(0, 100);
+    } catch {
+      return "";
+    }
+  }
+
+  function startAccount() {
+    account = window.WxAccount.init({
+      newId,
+      waitFor,
+      name: nodeName,
+      request: (fields) => saveSettings(Object.assign({}, saved, { account_request: fields })),
+      account: () => (running && runtime && runtime.account) || {},
+      isBlocked: () => !saved || busy || saving || testing,
+      setBusy: (on) => { busy = on; },
+      changed: updateControls,
+      failed: (error) => { if (error.signedOut) show(true); }
+    });
+  }
+
   function start() {
     initPreview();
+    startAccount();
     for (const code of CODES) {
       const label = element("label", undefined, "check");
       const box = element("input");
@@ -407,6 +443,8 @@
       event.preventDefault();
       event.returnValue = "";
     });
+    // Back from wxalerts.org without signing in: the browser may restore this page as it was.
+    window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
     document.addEventListener("visibilitychange", async () => {
       clearTimeout(pollTimer);
       if (document.hidden) return;

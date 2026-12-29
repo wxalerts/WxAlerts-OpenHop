@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .account import AccountRequest
 from .events import DEFAULT_EVENT_TYPES, EVENT_TYPE_RE
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
@@ -27,6 +28,7 @@ class Config:
     stale_after_seconds: int = 300
     log_level: str = "INFO"
     test_request_id: str | None = None
+    account_request: AccountRequest | None = None
 
 
 class _Invalid(ValueError):
@@ -87,6 +89,23 @@ def _test_request(value: object) -> str | None:
     return request_id
 
 
+_ACCOUNT_FIELDS = {"return_url": 512, "name": 100, "code": 512, "state": 2048}
+
+
+def _account_request(value: object) -> AccountRequest | None:
+    if value is None:
+        return None
+    request_id = _test_request(value)
+    if value.get("action") not in ("sign_in", "finish", "sign_out"):
+        raise _Invalid("is not valid")
+    fields = {key: value.get(key, "") for key in _ACCOUNT_FIELDS}
+    if not all(
+        isinstance(fields[k], str) and len(fields[k]) <= n for k, n in _ACCOUNT_FIELDS.items()
+    ):
+        raise _Invalid("is not valid")
+    return AccountRequest(id=request_id, action=value["action"], **fields)
+
+
 # Shown to the operator, so they match the labels on the settings page.
 LABELS = {
     "companion_host": "Companion host",
@@ -100,6 +119,7 @@ LABELS = {
     "stale_after_seconds": "Maximum warning age",
     "log_level": "Log level",
     "test_request": "Test message request",
+    "account_request": "WxAlerts sign-in request",
 }
 
 # JSON key: (Config field, validator)
@@ -115,6 +135,7 @@ _KEYS: dict[str, tuple[str, Callable[[object], object]]] = {
     "stale_after_seconds": ("stale_after_seconds", _integer(60, 1800)),
     "log_level": ("log_level", _log_level),
     "test_request": ("test_request_id", _test_request),
+    "account_request": ("account_request", _account_request),
 }
 
 

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "wxalerts.alerts",
   "name": "WxAlerts",
-  "version": "0.1.1",
+  "version": "0.2.2",
   "description": "Sends National Weather Service warnings for your area to a MeshCore channel.",
   "runtime": {"type": "python", "entrypoint": "wxalerts-openhop"},
   "ui": {"type": "application", "entry": "ui/index.html"}

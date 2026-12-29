@@ -31,7 +31,7 @@ class Feed(Protocol):
 class NullFeed:
     source = "none"
     state = "not_configured"
-    detail = "Account sign-in is not available in this version."
+    detail = "Live warnings are not available in this version."
 
     async def run(self, on_event: EventCallback) -> None:
         await asyncio.Event().wait()
