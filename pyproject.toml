@@ -14,7 +14,7 @@ authors = [{ name = "WX Alerts, Inc." }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-asyncio", "ruff", "build"]
+dev = ["pytest", "pytest-asyncio", "ruff", "build", "openhop-core==1.1.4"]
 
 [project.scripts]
 wxalerts-openhop = "wxalerts_openhop.main:main"
