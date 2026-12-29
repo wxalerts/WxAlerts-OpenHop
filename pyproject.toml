@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wxalerts-openhop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Sends National Weather Service warnings for your area to a MeshCore channel."
 readme = "README.md"
 requires-python = ">=3.10"

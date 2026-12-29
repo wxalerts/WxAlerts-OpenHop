@@ -9,7 +9,8 @@ from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Protocol
 
-from .events import AlertEvent, parse_event
+from .events import SEND_KINDS, AlertEvent, parse_event
+from .narrative import TEST_MARKERS, is_marked_test
 
 log = logging.getLogger(__name__)
 
@@ -73,9 +74,16 @@ class DevFileFeed:
             if not line.strip():
                 continue
             try:
-                events.append(parse_event(json.loads(line.decode("utf-8"))))
+                event = parse_event(json.loads(line.decode("utf-8")))
             except (ValueError, RecursionError) as exc:
                 log.warning("Developer feed: bad line skipped: %s", exc)
+                continue
+            if event.kind in SEND_KINDS and not is_marked_test(event.mesh_text):
+                log.warning(
+                    "Developer feed: line skipped, the text must start with %r", TEST_MARKERS[1]
+                )
+                continue
+            events.append(event)
         return events
 
     async def run(self, on_event: EventCallback) -> None:

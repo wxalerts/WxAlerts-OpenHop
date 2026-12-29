@@ -84,8 +84,9 @@ append one JSON event per line:
 {"alert_id": "demo1", "kind": "new", "revision": 0, "event_type": "TO.W", "mesh_text": "DEMO ONLY: Tornado Warning for Example County, KS until 10:30 AM CST. In a real warning, shelter in a sturdy building.", "issued_at": 1798560000, "expires_at": 1798561800}
 ```
 
-The example uses invented warning details and a fixed historical timestamp;
-use current test timestamps only for a dry run. Keep transmission off when
+The text must start with `DEMO ONLY: ` or `TEST ONLY: `, or the line is
+skipped. The example uses invented warning details and a fixed historical
+timestamp; use current test timestamps only for a dry run. Keep transmission off when
 injecting simulated warnings. The operator-requested test message is clearly
 marked as a test; use a private channel for on-air testing.
 

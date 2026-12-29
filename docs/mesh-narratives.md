@@ -50,6 +50,25 @@ The plugin does not generate or interpret warning narratives locally. It
 validates the event and relays the supplied message; it does not infer missing
 facts. The authenticated feed is not implemented by the scaffold.
 
+## What the plugin checks
+
+The relay cannot judge whether a narrative is true to its warning; that is the
+feed's job. It does refuse text that could not have come from this standard.
+A new or upgraded message is not sent when it:
+
+| Check | Outcome |
+| --- | --- |
+| is longer than 136 UTF-8 bytes | `too_long` |
+| does not name the National Weather Service (`NWS` or the full name) | `rejected` |
+| does not end in a complete sentence (`.` or `!`, no trailing ellipsis) | `rejected` |
+| contains a web address | `rejected` |
+| contains a warning code such as a VTEC string | `rejected` |
+
+Control characters and line breaks are refused when the event is read. A
+refused message appears in the page's recent activity with the reason. Nothing
+is trimmed or reworded to make it pass, and the transmission limits and
+duplicate suppression apply unchanged to everything that does pass.
+
 ## Illustrative examples
 
 These are fabricated development examples, not active warnings or a fixed
@@ -74,6 +93,11 @@ An operator-requested test transmission must be clearly distinguished from a
 weather emergency:
 
 > TEST ONLY: WxAlerts is testing mesh warning delivery. No weather emergency is being reported by this message.
+
+The developer feed is held to the same rule. It only passes a line whose text
+starts with `DEMO ONLY: ` or `TEST ONLY: `; any other line is skipped and
+logged. Text marked this way is a demonstration, so it is not required to name
+the National Weather Service and should not.
 
 For protective-action guidance, see [NWS weather safety](https://www.weather.gov/safety/),
 [NWS snow squall safety](https://www.weather.gov/safety/winter-snow-squall), and

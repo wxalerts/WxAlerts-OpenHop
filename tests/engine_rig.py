@@ -66,7 +66,7 @@ class Rig:
             "expires_at": self.clock.now + 1800,
             **changes,
         }
-        text = f"Warning {alert_id} r{revision}" if text is None else text
+        text = f"NWS warning {alert_id} r{revision}." if text is None else text
         return AlertEvent(alert_id, kind, revision, mesh_text=text, **values)
 
     async def settle(self):

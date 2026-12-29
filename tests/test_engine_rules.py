@@ -10,7 +10,7 @@ async def test_sends_after_jitter(tmp_path, clock):
     rig = Rig(tmp_path, clock)
     rig.engine.handle(rig.event())
     await rig.settle()
-    assert rig.sender.sent == [(1, "Warning a1 r0")]
+    assert rig.sender.sent == [(1, "NWS warning a1 r0.")]
     assert rig.sleeps == [4.0]
     assert rig.outcomes() == [("a1", "sent")]
 
@@ -82,7 +82,7 @@ async def test_transmission_off_is_a_dry_run(tmp_path, clock):
     rig.engine.handle(rig.event())
     await rig.settle()
     assert rig.outcomes() == [("a1", "dry_run")]
-    assert rig.status.history[0]["text"] == "Warning a1 r0"
+    assert rig.status.history[0]["text"] == "NWS warning a1 r0."
     assert rig.sender.sent == []
 
 
@@ -121,20 +121,37 @@ async def test_no_channel_chosen(tmp_path, clock):
 
 async def test_too_long_is_never_truncated(tmp_path, clock):
     rig = Rig(tmp_path, clock, send_jitter_seconds=0, min_seconds_between_sends=5)
-    rig.engine.handle(rig.event("long", text="é" * 75 + "a"))
-    rig.engine.handle(rig.event("fits", text="é" * 75))
+    rig.engine.handle(rig.event("long", text="NWS " + "é" * 66 + "."))
+    rig.engine.handle(rig.event("fits", text="NWS " + "é" * 65 + "x."))
     await rig.settle()
     assert rig.outcomes() == [("long", "too_long"), ("fits", "sent")]
+    assert rig.status.history[1]["detail"] == "The text is 137 bytes and the limit is 136."
+
+
+async def test_text_that_fails_the_narrative_check_is_not_sent(tmp_path, clock):
+    rig = Rig(tmp_path, clock, send_jitter_seconds=0)
+    rig.engine.handle(rig.event("a1", text="Tornado Warning for Wichita until 6:45 PM CDT."))
+    rig.engine.handle(rig.event("a1", text="Tornado Warning for Wichita until 6:45 PM CDT."))
+    await rig.settle()
+    assert rig.sender.sent == []
+    assert rig.outcomes() == [("a1", "rejected")]
+    assert rig.status.history[0]["detail"] == "It does not name the National Weather Service."
+
+
+async def test_rejected_text_is_reported_while_transmission_is_off(tmp_path, clock):
+    rig = Rig(tmp_path, clock, transmit_enabled=False)
+    rig.engine.handle(rig.event("a1", text="NWS Tornado Warning for Wichita until"))
+    assert rig.outcomes() == [("a1", "rejected")]
 
 
 async def test_heard_before_and_during_jitter(tmp_path, clock):
     rig = Rig(tmp_path, clock)
-    rig.engine.on_channel_message(1, "Other: Warning a1 r0", True)
+    rig.engine.on_channel_message(1, "Other: NWS warning a1 r0.", True)
     rig.engine.handle(rig.event("a1"))
     rig.held = True
     rig.engine.handle(rig.event("a2"))
     await rig.settle()
-    rig.engine.on_channel_message(1, "Other: Warning a2 r0\x00", False)
+    rig.engine.on_channel_message(1, "Other: NWS warning a2 r0.\x00", False)
     await rig.finish()
     assert rig.outcomes() == [("a1", "heard_on_mesh"), ("a2", "heard_on_mesh")]
     assert rig.sender.sent == []
@@ -189,7 +206,7 @@ async def test_an_older_revision_after_an_upgrade_is_ignored(tmp_path, clock):
     rig.engine.handle(rig.event(kind="upgrade", revision=1))
     rig.engine.handle(rig.event(revision=0))
     await rig.settle()
-    assert rig.sender.sent == [(1, "Warning a1 r2")]
+    assert rig.sender.sent == [(1, "NWS warning a1 r2.")]
 
 
 async def test_a_test_is_sent_even_if_another_test_was_heard(tmp_path, clock):

@@ -20,6 +20,7 @@
     rate_limited: "Not sent: hourly limit reached",
     stale: "Not sent: too old",
     too_long: "Not sent: does not fit in one message",
+    rejected: "Not sent: did not pass the message checks",
     transmit_off: "Not sent: transmission was turned off",
     failed: "Failed"
   };
@@ -108,7 +109,7 @@
     $("config-errors").hidden = !items.length;
   }
 
-  const DETAILED = new Set(["failed", "too_long", "transmit_off"]);
+  const DETAILED = new Set(["failed", "too_long", "rejected", "transmit_off"]);
 
   function historyRow(entry) {
     const row = element("tr");

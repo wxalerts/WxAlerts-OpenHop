@@ -13,6 +13,7 @@ from .config import Config
 from .events import SEND_KINDS, AlertEvent
 from .ledger import HeardCache, SentLedger
 from .limiter import SendLimiter
+from .narrative import check
 from .status import StatusRecorder
 from .text import MAX_NODE_NAME_BYTES, fits, message_body, text_budget, utf8_len
 
@@ -107,6 +108,8 @@ class Engine:
         )
         if not saved:
             self._finish(item, "failed", "Could not save the send record.")
+        elif refused := check(item.text):
+            self._finish(item, *refused)
         elif self._is_stale(item):
             self._finish(item, "stale", "Too old or already expired.")
         else:

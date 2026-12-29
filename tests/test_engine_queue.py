@@ -14,7 +14,7 @@ async def test_upgrade_replaces_a_waiting_revision(tmp_path, clock):
     await rig.settle()
     rig.engine.handle(rig.event(kind="upgrade", revision=1))
     await rig.finish()
-    assert rig.sender.sent == [(1, "Warning a1 r1")]
+    assert rig.sender.sent == [(1, "NWS warning a1 r1.")]
     assert rig.outcomes() == [("a1", "sent")]
 
 
@@ -24,7 +24,7 @@ async def test_older_revision_does_not_replace_newer(tmp_path, clock):
     rig.engine.handle(rig.event(kind="upgrade", revision=2))
     rig.engine.handle(rig.event(revision=0))
     await rig.finish()
-    assert rig.sender.sent == [(1, "Warning a1 r2")]
+    assert rig.sender.sent == [(1, "NWS warning a1 r2.")]
 
 
 async def test_overflow_drops_the_oldest(tmp_path, clock):
@@ -35,7 +35,7 @@ async def test_overflow_drops_the_oldest(tmp_path, clock):
         await rig.settle()
     assert rig.outcomes() == [("a0", "rate_limited")]
     await rig.finish()
-    assert [text for _, text in rig.sender.sent] == [f"Warning a{n} r0" for n in range(1, 5)]
+    assert [text for _, text in rig.sender.sent] == [f"NWS warning a{n} r0." for n in range(1, 5)]
 
 
 async def test_min_interval_is_waited_for(tmp_path, clock):

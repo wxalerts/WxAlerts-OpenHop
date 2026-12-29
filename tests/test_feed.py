@@ -5,14 +5,14 @@ import json
 from wxalerts_openhop.feed import DevFileFeed, NullFeed, make_feed
 
 
-def line(alert_id):
+def line(alert_id, kind="new", text="DEMO ONLY: Tornado Warning for Example County."):
     return json.dumps(
         {
             "alert_id": alert_id,
-            "kind": "new",
+            "kind": kind,
             "revision": 0,
             "event_type": "TO.W",
-            "mesh_text": "text",
+            "mesh_text": text,
             "issued_at": 1,
             "expires_at": 2,
         }
@@ -50,3 +50,16 @@ def test_dev_feed_file_created_later(tmp_path):
     assert feed.poll() == []
     append(tmp_path / "later.jsonl", line("a") + "\n")
     assert [e.alert_id for e in feed.poll()] == ["a"]
+
+
+def test_dev_feed_only_passes_text_marked_as_a_test(tmp_path):
+    path = tmp_path / "feed.jsonl"
+    feed = DevFileFeed(path)
+    feed.seek_end()
+    unmarked = "NWS Tornado Warning for Wichita until 6:45 PM CDT. Take shelter now."
+    append(path, line("real", text=unmarked) + "\n")
+    append(path, line("late", text=unmarked + " DEMO ONLY: ") + "\n")
+    append(path, line("test", text="TEST ONLY: " + unmarked) + "\n")
+    append(path, line("gone", kind="cancel", text="") + "\n")
+    append(path, line("marked") + "\n")
+    assert [e.alert_id for e in feed.poll()] == ["test", "gone", "marked"]

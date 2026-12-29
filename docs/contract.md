@@ -66,7 +66,7 @@ Written atomically at least every 15 seconds and on every change.
 
 ```json
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "updated_at": 1798560000.0,
   "companion": {
     "state": "connected",
@@ -123,6 +123,7 @@ Written atomically at least every 15 seconds and on every change.
 | `heard_on_mesh` | Another repeater already sent the same text. |
 | `rate_limited` | The hourly cap was reached. |
 | `stale` | Too old, or already expired, when its turn came. |
-| `too_long` | The text does not fit one packet with this companion name. |
+| `too_long` | The text is over 136 UTF-8 bytes, or does not fit one packet with this companion name. |
+| `rejected` | The text did not pass a relay check; `detail` says which. See [Mesh warning narratives](mesh-narratives.md). |
 | `transmit_off` | Transmission was turned off or blocked while it waited. |
 | `failed` | The companion refused it or the connection dropped. |

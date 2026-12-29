@@ -74,7 +74,7 @@ def seed_settings():
     return settings
 
 
-def entry(age, kind, event_type, text, outcome, request_id=None):
+def entry(age, kind, event_type, text, outcome, detail="", request_id=None):
     return {
         "at": time.time() - age,
         "kind": kind,
@@ -82,7 +82,7 @@ def entry(age, kind, event_type, text, outcome, request_id=None):
         "event_type": event_type,
         "text": text,
         "outcome": outcome,
-        "detail": "",
+        "detail": detail,
         "request_id": request_id,
     }
 
@@ -166,13 +166,18 @@ def seed_history():
             "cannot be transmitted in one packet. It must be rejected without truncation. No "
             "real alert.",
             "too_long",
+            "The text is 169 bytes and the limit is 136.",
+        ),
+        (
+            "new",
+            "SV.W",
+            "DEMO ONLY: Severe Thunderstorm Warning for parts of Example County until",
+            "rejected",
+            "It does not end in a complete sentence.",
         ),
         ("test", None, TEST_TEXT, "dry_run"),
     ]
-    return [
-        entry(600 * (i + 1), kind, code, text, outcome)
-        for i, (kind, code, text, outcome) in enumerate(rows)
-    ]
+    return [entry(600 * (i + 1), *row) for i, row in enumerate(rows)]
 
 
 def companion_entry(name, port):
@@ -235,7 +240,7 @@ def runtime():
     name = settings.get("channel_name")
     names = channel_names() if up else []
     return {
-        "version": "0.1.0",
+        "version": "0.1.1",
         "updated_at": time.time() - (600 if scenario == "disconnected" else 2),
         "companion": {
             "state": "connected" if up else "disconnected",
@@ -295,7 +300,7 @@ def finish_test(request_id):
                 None,
                 TEST_TEXT,
                 "sent" if ok else "transmit_off",
-                request_id,
+                request_id=request_id,
             ),
         )
 
