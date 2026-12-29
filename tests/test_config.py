@@ -95,4 +95,4 @@ def test_valid_channel_names(tmp_path, name):
 def test_invalid_channel_names(tmp_path, name):
     config, errors = load(tmp_path, {"channel_name": name})
     assert config.channel_name is None
-    assert len(errors) == 1 and errors[0].startswith("Channel ")
+    assert len(errors) == 1 and errors[0].startswith(LABELS["channel_name"] + " ")
