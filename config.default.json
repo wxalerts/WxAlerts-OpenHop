@@ -9,6 +9,7 @@
   "send_jitter_seconds": 8,
   "stale_after_seconds": 300,
   "log_level": "INFO",
+  "relay_nws_tests": false,
   "test_request": null,
   "account_request": null
 }

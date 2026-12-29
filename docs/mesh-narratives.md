@@ -99,6 +99,11 @@ weather emergency:
 
 > TEST ONLY: WxAlerts is testing mesh warning delivery. No weather emergency is being reported by this message.
 
+An NWS weekly radio test, when the operator has turned those on, names the
+issuing office:
+
+> TEST ONLY: NWS KLBF weekly radio test relayed by WxAlerts. No weather emergency.
+
 The developer feed is held to the same rule. It only passes a line whose text
 starts with `DEMO ONLY: ` or `TEST ONLY: `; any other line is skipped and
 logged. Text marked this way is a demonstration, so it is not required to name

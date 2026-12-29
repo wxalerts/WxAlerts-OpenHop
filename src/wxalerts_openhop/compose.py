@@ -46,6 +46,10 @@ HAZARDS = {
 }
 
 
+def radio_test_text(office: str) -> str:
+    return f"TEST ONLY: NWS {office} weekly radio test relayed by WxAlerts. No weather emergency."
+
+
 def threat_level(threat: object) -> int:
     value = threat.get("level") if isinstance(threat, dict) else None
     return LEVELS.index(value) + 1 if value in LEVELS else 0

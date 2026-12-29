@@ -10,7 +10,7 @@ from typing import Protocol
 
 from .channels import Prepared
 from .config import Config
-from .events import SEND_KINDS, AlertEvent
+from .events import RADIO_TEST, SEND_KINDS, AlertEvent
 from .ledger import HeardCache, SentLedger
 from .limiter import SendLimiter
 from .narrative import check
@@ -81,11 +81,15 @@ class Engine:
     def handle(self, event: AlertEvent) -> None:
         if self._stopped:
             return
-        if event.kind not in SEND_KINDS:
+        if event.kind == RADIO_TEST:
+            wanted = self.config.relay_nws_tests
+        elif event.kind in SEND_KINDS:
+            wanted = event.event_type in self.config.event_types
+        else:
             for item in [w for w in self.waiting if w.alert_id == event.alert_id]:
                 self._remove(item)
             return
-        if event.event_type not in self.config.event_types:
+        if not wanted:
             return
         if self._ledger.is_handled(event.alert_id, event.revision):
             return

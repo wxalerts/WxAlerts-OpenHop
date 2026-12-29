@@ -257,6 +257,7 @@
     time.setAttribute("role", "rowheader");
     let type = TYPES[entry.event_type] || entry.event_type || "";
     if (entry.kind === "test") type = "Test";
+    else if (entry.kind === "nws_test") type = "NWS weekly test";
     else if (entry.kind === "upgrade") type += " (upgrade)";
     const outcome = element("td", undefined, "outcome-" + entry.outcome);
     const cue = element("span", entry.outcome === "sent" ? "\u2713" : entry.outcome === "failed" ? "\u2715" : "\u25CB", "cue");
