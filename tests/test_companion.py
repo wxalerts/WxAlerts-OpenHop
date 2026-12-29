@@ -164,3 +164,21 @@ async def test_channel_list_is_refreshed():
             await until(lambda: (3, "Later") in client.channels)
             del server.channels[0]
             await until(lambda: (0, "Public") not in client.channels)
+
+
+async def test_close_finishes_when_a_cancellation_is_swallowed():
+    swallowed = []
+
+    async def stubborn(connection):
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            swallowed.append(True)
+        await asyncio.sleep(3600)
+
+    async with FakeCompanion() as server, running(server) as (client, _):
+        client._serve = stubborn
+        await until(lambda: client.state == "connected")
+        await asyncio.wait_for(client.close(), 5)
+        assert swallowed == [True]
+        assert client.state == "disconnected"

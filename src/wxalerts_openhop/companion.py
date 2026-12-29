@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 MAX_LISTED_CHANNELS = 40
 MAX_DRAIN = 500
 MAX_BACKOFF = 60.0
+CLOSE_RETRY_SECONDS = 0.1
 CHANNEL_REFRESH_SECONDS = 60.0
 
 MessageCallback = Callable[[int, str, bool], None]
@@ -215,8 +216,10 @@ class CompanionClient:
     async def close(self) -> None:
         self._closed = True
         task = self._task
-        if task is not None and task is not asyncio.current_task() and not task.done():
-            task.cancel()
-            await asyncio.wait([task])
+        if task is not None and task is not asyncio.current_task():
+            # Before Python 3.12 wait_for can swallow a cancellation, so ask until it ends.
+            while not task.done():
+                task.cancel()
+                await asyncio.wait([task], timeout=CLOSE_RETRY_SECONDS)
         self.node_name, self.channels, self.prepared = None, [], None
         self._set_state("disconnected", None)
