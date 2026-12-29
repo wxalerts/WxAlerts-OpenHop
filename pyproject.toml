@@ -24,7 +24,7 @@ where = ["src"]
 
 [tool.setuptools.data-files]
 "share/openhop/plugins/wxalerts.alerts" = ["openhop-plugin.json", "config.default.json"]
-"share/openhop/plugins/wxalerts.alerts/ui" = ["ui/index.html", "ui/view.js", "ui/app.js", "ui/styles.css"]
+"share/openhop/plugins/wxalerts.alerts/ui" = ["ui/index.html", "ui/view.js", "ui/setup.js", "ui/app.js", "ui/styles.css"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

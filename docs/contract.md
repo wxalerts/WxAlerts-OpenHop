@@ -7,14 +7,36 @@ directory (`$OPENHOP_PLUGIN_DATA`). The Repeater's settings API replaces
 
 Plugin id: `wxalerts.alerts`.
 
+## Setup
+
+The operator is never asked where the Repeater or the companion is. The page,
+using the operator's dashboard sign-in, adds one companion identity to the
+Repeater (registration name `wxalerts`, node name `WxAlerts`, bound to
+`127.0.0.1` on a port no other companion uses), writes that port to
+`companion_port`, and copies the Repeater's path hash mode to
+`path_hash_mode`. The service holds no Repeater credential: it only uses the
+companion's frame port. Remove on the page turns transmission off and deletes
+that companion.
+
+When the service connects, and whenever the settings change, it applies
+`path_hash_mode` and makes sure the chosen channel exists on the companion:
+
+- `Public` uses the mesh's well-known public key.
+- `#name` is a hashtag channel; its key is the first 16 bytes of
+  SHA-256 of the name including the `#`.
+- A missing channel is added in the first free place. A channel that is there
+  under that name with a different key blocks transmission: nothing is ever
+  sent to a channel whose key is not the expected one.
+
 ## config.json
 
 | Key | Type | Default | Range and meaning |
 | --- | --- | --- | --- |
-| `companion_host` | string | `"127.0.0.1"` | Host of the Repeater companion frame server. |
-| `companion_port` | integer | `5050` | 1 to 65535. |
+| `companion_host` | string | `"127.0.0.1"` | Host of the companion frame server. Set by the page at setup, never asked of the operator. |
+| `companion_port` | integer | `5050` | 1 to 65535. Set by the page at setup. |
+| `path_hash_mode` | integer or null | `null` | 0, 1 or 2. The Repeater's own mode, copied by the page at setup; the service applies it to the companion. Null leaves the companion as it is. |
 | `transmit_enabled` | boolean | `false` | Nothing is sent on the mesh while false. |
-| `channel_index` | integer or null | `null` | 0 to 39. The channel slot of the companion to send on. Null means not chosen. |
+| `channel_name` | string or null | `null` | `Public`, or `#` followed by 1 to 30 of `a-z`, `0-9` and `-`. Null means not chosen. The service finds or adds it on the companion. |
 | `event_types` | array of strings | the nine below | VTEC `phenomenon.significance` pairs to send, for example `TO.W`. |
 | `max_sends_per_hour` | integer | `12` | 1 to 30. Counts every packet, test messages included. |
 | `min_seconds_between_sends` | integer | `30` | 5 to 600. |
@@ -51,8 +73,8 @@ Written atomically at least every 15 seconds and on every change.
   "transmit": {
     "enabled": false,
     "blocked_reason": null,
-    "channel_index": null,
     "channel_name": null,
+    "channel_index": null,
     "text_budget_bytes": 150,
     "sends_last_hour": 0,
     "max_sends_per_hour": 12
@@ -78,7 +100,11 @@ Written atomically at least every 15 seconds and on every change.
 - `feed.state`: `not_configured`, `connecting`, `connected` or `disconnected`.
 - `transmit.blocked_reason`: null, or one short sentence saying why nothing can
   be sent even though `enabled` is true (no channel chosen, companion name too
-  long, configuration errors, channel slot empty).
+  long, settings errors, the channel has a different key on the companion, the
+  companion has no free place for the channel, the channel is still being set
+  up).
+- `transmit.channel_name` is the chosen name; `transmit.channel_index` is where
+  it is on the companion, or null while it is not there.
 - `history`: newest first, at most 50 entries. `kind` is `new`, `upgrade` or
   `test`. `request_id` is the `test_request.id` for a test, otherwise null.
 - `outcome`:

@@ -6,12 +6,13 @@ import asyncio
 import struct
 
 from wxalerts_openhop import protocol as p
+from wxalerts_openhop.channels import channel_key
 
 SECRET = b"S3CRET-S3CRET-16"
 
 
-def channel_info(index: int, name: str) -> bytes:
-    return bytes([18, index]) + name.encode().ljust(32, b"\0") + SECRET
+def channel_info(index: int, name: str, secret: bytes) -> bytes:
+    return bytes([18, index]) + name.encode().ljust(32, b"\0") + secret
 
 
 def channel_message(index: int, text: str) -> bytes:
@@ -22,6 +23,13 @@ class FakeCompanion:
     def __init__(self, channels=None, node_name="WxAlerts"):
         self.channels = {0: "Public", 2: "Alerts"} if channels is None else channels
         self.node_name = node_name
+        # Public and hashtag names get their expected key, others an unrelated one.
+        self.secrets = {
+            index: channel_key(name) if name == "Public" or name.startswith("#") else SECRET
+            for index, name in self.channels.items()
+        }
+        self.set_answer = bytes([0])
+        self.path_answer = bytes([0])
         self.received: list[bytes] = []
         self.inbox: list[bytes] = []
         self.connections = 0
@@ -74,7 +82,16 @@ class FakeCompanion:
             index = command[1]
             if index >= 4:
                 return bytes([1, 2])
-            return channel_info(index, self.channels.get(index, ""))
+            name = self.channels.get(index, "")
+            return channel_info(index, name, self.secrets.get(index, bytes(16)))
+        if code == 32:
+            assert len(command) == 50
+            if self.set_answer == bytes([0]):
+                self.channels[command[1]] = command[2:34].rstrip(b"\0").decode()
+                self.secrets[command[1]] = command[34:]
+            return self.set_answer
+        if code == 61:
+            return self.path_answer
         if code == 10:
             return self.inbox.pop(0) if self.inbox else bytes([10])
         if code == 3:

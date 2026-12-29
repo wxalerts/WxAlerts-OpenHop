@@ -40,12 +40,20 @@ def test_data_files():
     entries = {key: json.loads(value) for key, value in found}
     assert entries == {
         PLUGIN_DIR: ["openhop-plugin.json", "config.default.json"],
-        f"{PLUGIN_DIR}/ui": ["ui/index.html", "ui/view.js", "ui/app.js", "ui/styles.css"],
+        f"{PLUGIN_DIR}/ui": [
+            "ui/index.html",
+            "ui/view.js",
+            "ui/setup.js",
+            "ui/app.js",
+            "ui/styles.css",
+        ],
     }
     if not (ROOT / "ui" / "index.html").exists():
         pytest.skip("the ui files are not present yet")
     for files in entries.values():
         assert all((ROOT / name).is_file() for name in files)
+    # Every file of the page must be in the wheel.
+    assert {f"ui/{p.name}" for p in (ROOT / "ui").iterdir()} == set(entries[f"{PLUGIN_DIR}/ui"])
 
 
 def build_fake_wheel(path: Path, version="0.1.0", extra=()):
@@ -53,7 +61,9 @@ def build_fake_wheel(path: Path, version="0.1.0", extra=()):
     info = "wxalerts_openhop-0.1.0.dist-info/"
     with zipfile.ZipFile(path, "w") as wheel:
         wheel.writestr(base + "openhop-plugin.json", json.dumps({"version": version}))
-        ui = [f"ui/{name}" for name in ("index.html", "view.js", "app.js", "styles.css")]
+        ui = [
+            f"ui/{name}" for name in ("index.html", "view.js", "setup.js", "app.js", "styles.css")
+        ]
         for name in ("config.default.json", *ui):
             wheel.writestr(base + name, "")
         wheel.writestr(info + "METADATA", "Name: wxalerts-openhop\nVersion: 0.1.0\n")

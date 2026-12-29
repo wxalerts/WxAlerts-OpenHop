@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from .channels import Prepared
 from .config import Config
 from .events import SEND_KINDS, AlertEvent
 from .ledger import HeardCache, SentLedger
@@ -19,12 +20,13 @@ log = logging.getLogger(__name__)
 
 TEST_TEXT = "WxAlerts test message. No action needed."
 MAX_WAITING = 4
+COMPANION_WAIT_SECONDS = 1.0
 
 
 class Sender(Protocol):
     state: str
     node_name: str | None
-    channels: list[tuple[int, str]]
+    prepared: Prepared | None
 
     async def send_channel_text(self, index: int, text: str) -> bool: ...
 
@@ -128,12 +130,16 @@ class Engine:
         self._heard.add(index, message_body(text))
 
     def reconfigure(self, config: Config, errors: list[str]) -> None:
+        moved = config.channel_name != self.config.channel_name
         self.config = config
         self.errors = list(errors)
-        reason = self.blocked_reason()
-        if config.transmit_enabled and reason is None:
+        reason = self._hard_block()
+        if config.transmit_enabled and reason is None and not moved:
             return
-        detail = reason if config.transmit_enabled else "Transmission was turned off."
+        if not config.transmit_enabled:
+            detail = "Transmission was turned off."
+        else:
+            detail = "The channel was changed." if moved else reason
         for item in list(self.waiting):
             self._remove(item)
             self._finish(item, "transmit_off", detail or "")
@@ -149,18 +155,38 @@ class Engine:
 
     # State
 
+    @property
+    def channel_index(self) -> int | None:
+        """Where the chosen channel is on the companion, once prepared."""
+        prepared = self.sender.prepared
+        if prepared is None or prepared.name != self.config.channel_name or prepared.reason:
+            return None
+        return prepared.index
+
     def blocked_reason(self) -> str | None:
+        """Why nothing can be sent right now, for the status page."""
+        reason = self._hard_block()
+        if reason is None and self.sender.state == "connected" and not self._ready():
+            return "The channel is being set up."
+        return reason
+
+    def _hard_block(self) -> str | None:
+        """A reason that waiting will not fix."""
         if self.errors:
             return "The settings have errors."
-        index = self.config.channel_index
-        if index is None:
+        channel = self.config.channel_name
+        if channel is None:
             return "No channel is chosen."
-        if self.sender.state == "connected" and index not in dict(self.sender.channels):
-            return "The chosen channel slot is empty on the companion."
         name = self.sender.node_name
         if name is not None and utf8_len(name) > MAX_NODE_NAME_BYTES:
             return f"The companion name is longer than {MAX_NODE_NAME_BYTES} bytes."
+        prepared = self.sender.prepared
+        if self.sender.state == "connected" and prepared is not None and prepared.name == channel:
+            return prepared.reason
         return None
+
+    def _ready(self) -> bool:
+        return self.sender.state == "connected" and self.channel_index is not None
 
     def _is_stale(self, item: Pending) -> bool:
         now = self._clock()
@@ -168,7 +194,10 @@ class Engine:
 
     def _was_heard(self, item: Pending) -> bool:
         # A test is always the operator's own request, whatever others sent.
-        return item.kind != "test" and self._heard.heard(self.config.channel_index, item.text)
+        index = self.channel_index
+        if item.kind == "test" or index is None:
+            return False
+        return self._heard.heard(index, item.text)
 
     def _too_long(self, item: Pending) -> str | None:
         if self.sender.node_name is None:
@@ -200,7 +229,7 @@ class Engine:
     def _admit(self, item: Pending, position: int | None) -> None:
         if not self.config.transmit_enabled:
             self._finish(item, "dry_run")
-        elif reason := self.blocked_reason():
+        elif reason := self._hard_block():
             self._finish(item, "transmit_off", reason)
         elif detail := self._too_long(item):
             self._finish(item, "too_long", detail)
@@ -246,11 +275,21 @@ class Engine:
         while (delay := self._limiter.seconds_until_allowed()) is not None and delay > 0:
             if not await self._pause(item, delay):
                 return
+        # A reconnect or a channel still being set up is worth a short wait, not a lost warning.
+        while (
+            delay is not None
+            and self.config.transmit_enabled
+            and not self._hard_block()
+            and not self._ready()
+            and not self._is_stale(item)
+        ):
+            if not await self._pause(item, COMPANION_WAIT_SECONDS):
+                return
         self._remove(item)
         if delay is None:
             self._finish(item, "rate_limited", "The hourly send limit was reached.")
-        elif not self.config.transmit_enabled or self.blocked_reason():
-            reason = self.blocked_reason() if self.config.transmit_enabled else None
+        elif not self.config.transmit_enabled or self._hard_block():
+            reason = self._hard_block() if self.config.transmit_enabled else None
             self._finish(item, "transmit_off", reason or "Transmission was turned off.")
         elif self._is_stale(item):
             self._finish(item, "stale", "Too old or already expired.")
@@ -259,10 +298,12 @@ class Engine:
         elif detail := self._too_long(item):
             # The companion may have been renamed while this waited.
             self._finish(item, "too_long", detail)
+        elif (index := self.channel_index) is None:
+            self._finish(item, "failed", "The companion is not connected.")
         else:
             self._limiter.record()
             self._ledger.record_send()
-            if await self.sender.send_channel_text(self.config.channel_index, item.text):
+            if await self.sender.send_channel_text(index, item.text):
                 self._finish(item, "sent")
             else:
                 self._finish(item, "failed", "The companion did not accept the message.")

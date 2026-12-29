@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import struct
 from dataclasses import dataclass
 
@@ -17,6 +18,8 @@ CMD_SEND_CHANNEL_TXT_MSG = 3
 CMD_SYNC_NEXT_MESSAGE = 10
 CMD_DEVICE_QUERY = 22
 CMD_GET_CHANNEL = 31
+CMD_SET_CHANNEL = 32
+CMD_SET_PATH_HASH_MODE = 61
 
 RESP_CODE_OK = 0
 RESP_CODE_ERR = 1
@@ -42,6 +45,8 @@ MESSAGE_CODES = (
 )
 
 SELF_INFO_NAME_OFFSET = 58
+CHANNEL_NAME_SIZE = 32
+CHANNEL_KEY_SIZE = 16
 
 
 class ProtocolError(Exception):
@@ -82,6 +87,18 @@ def get_channel(index: int) -> bytes:
     return bytes([CMD_GET_CHANNEL, index])
 
 
+def set_channel(index: int, name: str, key: bytes) -> bytes:
+    encoded = name.encode("utf-8")
+    if len(encoded) > CHANNEL_NAME_SIZE or len(key) != CHANNEL_KEY_SIZE:
+        raise ProtocolError("bad channel definition")
+    padded = encoded.ljust(CHANNEL_NAME_SIZE, b"\0")
+    return bytes([CMD_SET_CHANNEL, index]) + padded + key
+
+
+def set_path_hash_mode(mode: int) -> bytes:
+    return bytes([CMD_SET_PATH_HASH_MODE, 0, mode])
+
+
 def sync_next_message() -> bytes:
     return bytes([CMD_SYNC_NEXT_MESSAGE])
 
@@ -104,10 +121,17 @@ def parse_node_name(payload: bytes) -> str:
 
 
 def parse_channel_name(payload: bytes, index: int) -> str:
-    """Name of the slot, empty when unused. The secret that follows is never read."""
+    """Name of the slot, empty when unused."""
     if len(payload) < 34 or payload[0] != RESP_CODE_CHANNEL_INFO or payload[1] != index:
         raise ProtocolError("bad channel info")
     return payload[2:34].split(b"\0", 1)[0].decode("utf-8", "replace")
+
+
+def channel_has_key(payload: bytes, index: int, key: bytes) -> bool:
+    """Compares the slot's secret in place, so it is never copied out of the frame."""
+    parse_channel_name(payload, index)
+    secret = memoryview(payload)[34 : 34 + CHANNEL_KEY_SIZE]
+    return hmac.compare_digest(secret, key)
 
 
 def parse_channel_message(payload: bytes) -> ChannelMessage | None:

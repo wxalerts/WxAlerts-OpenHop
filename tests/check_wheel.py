@@ -8,7 +8,7 @@ import zipfile
 from pathlib import PurePosixPath
 
 PLUGIN_DIR = "share/openhop/plugins/wxalerts.alerts/"
-UI_FILES = ("index.html", "view.js", "app.js", "styles.css")
+UI_FILES = ("index.html", "view.js", "setup.js", "app.js", "styles.css")
 SCRIPT = "wxalerts-openhop = wxalerts_openhop.main:main"
 
 

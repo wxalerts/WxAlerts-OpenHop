@@ -9,8 +9,10 @@ a MeshCore channel, from your [WxAlerts](https://wxalerts.org) account.
 ## What it will do
 
 - Sign in to a WxAlerts account (Personal or Family, one repeater per account).
-- Let you pick the area, the channel and the warning types on its own page in
-  the Repeater dashboard.
+- Set itself up: one button on its page in the Repeater dashboard adds its
+  own companion. You are never asked for a host or a port.
+- Let you pick the area, the channel (`Public` or a hashtag channel such as
+  `#weather`) and the warning types on that page.
 - Send one short text message per warning, and one more each time it is
   upgraded, for example when a tornado becomes observed or a warning becomes a
   Particularly Dangerous Situation. Cancellations and expirations are not
@@ -26,7 +28,14 @@ another one send the same warning stays quiet.
 
 The plugin is distributed from this repository's releases as a Python wheel and
 installed through the Repeater's Plugins page. It is not listed in the openHop
-plugin catalogue.
+plugin catalogue. After installing, open the WxAlerts page and press **Set up**.
+
+## What it changes on your Repeater
+
+Set up adds one companion identity named `wxalerts`, bound to `127.0.0.1`.
+The service adds the channel you choose to that companion and nothing else.
+It holds no Repeater credential. **Remove**, under Advanced on the page, turns
+transmission off and deletes the companion; then uninstall on the Plugins page.
 
 Official NWS warnings are authoritative. This plugin relays them and is not a
 substitute for a NOAA Weather Radio or Wireless Emergency Alerts.
@@ -50,8 +59,8 @@ Work on the dashboard page without a Repeater:
 python3 tools/ui_dev_server.py
 ```
 
-Then open the address it prints. `--scenario` picks `ready`, `fresh`,
-`disconnected` or `blocked`.
+Then open the address it prints. `--scenario` picks `setup`, `ready`,
+`fresh`, `disconnected` or `blocked`.
 
 The settings and status files the service and the page share are described in
 [docs/contract.md](docs/contract.md).

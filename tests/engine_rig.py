@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+from wxalerts_openhop.channels import Prepared
 from wxalerts_openhop.config import Config
 from wxalerts_openhop.engine import Engine
 from wxalerts_openhop.events import AlertEvent
@@ -16,7 +17,7 @@ class FakeSender:
     def __init__(self):
         self.state = "connected"
         self.node_name = "WxAlerts"
-        self.channels = [(1, "Alerts")]
+        self.prepared = Prepared("#alerts", 1)
         self.sent: list[tuple[int, str]] = []
         self.result = True
 
@@ -32,7 +33,7 @@ class Rig:
         self.sleeps: list[float] = []
         self.held = False
         self.release = asyncio.Event()
-        values = {"transmit_enabled": True, "channel_index": 1, **settings}
+        values = {"transmit_enabled": True, "channel_name": "#alerts", **settings}
         self.config = Config(**values)
         self.limiter = SendLimiter(
             self.config.max_sends_per_hour, self.config.min_seconds_between_sends, clock

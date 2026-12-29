@@ -63,6 +63,8 @@ class App:
             config.companion_port,
             lambda index, text, backlog: self.engine.on_channel_message(index, text, backlog),
             self._on_companion_state,
+            channel_name=config.channel_name,
+            path_hash_mode=config.path_hash_mode,
         )
 
     def _on_companion_state(self) -> None:
@@ -103,8 +105,8 @@ class App:
             "transmit": {
                 "enabled": config.transmit_enabled,
                 "blocked_reason": engine.blocked_reason() if config.transmit_enabled else None,
-                "channel_index": config.channel_index,
-                "channel_name": dict(client.channels).get(config.channel_index),
+                "channel_name": config.channel_name,
+                "channel_index": engine.channel_index,
                 "text_budget_bytes": MESH_TEXT_MAX_BYTES if name is None else text_budget(name),
                 "sends_last_hour": self.limiter.count_last_hour(),
                 "max_sends_per_hour": config.max_sends_per_hour,
@@ -126,6 +128,8 @@ class App:
             old.companion_host,
             old.companion_port,
         )
+        if not moved:
+            self.client.configure(config.channel_name, config.path_hash_mode)
         self.engine.reconfigure(config, errors)
         if moved:
             await self.client.close()

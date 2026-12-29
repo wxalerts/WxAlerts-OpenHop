@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from .events import DEFAULT_EVENT_TYPES, EVENT_TYPE_RE
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+CHANNEL_NAME_RE = re.compile(r"Public|#[a-z0-9-]{1,30}")
 
 
 @dataclass(frozen=True)
@@ -17,7 +19,8 @@ class Config:
     companion_host: str = "127.0.0.1"
     companion_port: int = 5050
     transmit_enabled: bool = False
-    channel_index: int | None = None
+    channel_name: str | None = None
+    path_hash_mode: int | None = None
     event_types: tuple[str, ...] = DEFAULT_EVENT_TYPES
     max_sends_per_hour: int = 12
     min_seconds_between_sends: int = 30
@@ -52,8 +55,14 @@ def _boolean(value: object) -> bool:
     return value
 
 
-def _channel(value: object) -> int | None:
-    return None if value is None else _integer(0, 39)(value)
+def _channel(value: object) -> str | None:
+    if value is None or (isinstance(value, str) and CHANNEL_NAME_RE.fullmatch(value)):
+        return value
+    raise _Invalid("must be Public, or # and up to 30 lowercase letters, digits or hyphens")
+
+
+def _path_hash_mode(value: object) -> int | None:
+    return None if value is None else _integer(0, 2)(value)
 
 
 def _event_types(value: object) -> tuple[str, ...]:
@@ -84,7 +93,8 @@ LABELS = {
     "companion_host": "Companion host",
     "companion_port": "Companion port",
     "transmit_enabled": "Send warnings on the mesh",
-    "channel_index": "Channel",
+    "channel_name": "Channel",
+    "path_hash_mode": "Path hash mode",
     "event_types": "Warning types",
     "max_sends_per_hour": "Sends per hour",
     "min_seconds_between_sends": "Seconds between sends",
@@ -99,7 +109,8 @@ _KEYS: dict[str, tuple[str, Callable[[object], object]]] = {
     "companion_host": ("companion_host", _host),
     "companion_port": ("companion_port", _integer(1, 65535)),
     "transmit_enabled": ("transmit_enabled", _boolean),
-    "channel_index": ("channel_index", _channel),
+    "channel_name": ("channel_name", _channel),
+    "path_hash_mode": ("path_hash_mode", _path_hash_mode),
     "event_types": ("event_types", _event_types),
     "max_sends_per_hour": ("max_sends_per_hour", _integer(1, 30)),
     "min_seconds_between_sends": ("min_seconds_between_sends", _integer(5, 600)),

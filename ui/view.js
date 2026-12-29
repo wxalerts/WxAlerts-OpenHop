@@ -46,10 +46,29 @@
     return node;
   }
 
-  function channelName(runtime, index) {
+  const HASHTAG = /^#[a-z0-9-]{1,30}$/;
+  const isChannel = (name) => name === "Public" || HASHTAG.test(name);
+  let channelsKey = "";
+
+  // "weather" and "#Weather" become "#weather"; "public" becomes "Public".
+  function normalizeChannel(text) {
+    const name = text.trim();
+    if (!name) return "";
+    if (name.toLowerCase() === "public") return "Public";
+    return "#" + name.replace(/^#/, "").toLowerCase();
+  }
+
+  function channelError(name) {
+    return !name || isChannel(name) ? ""
+      : "Channel: enter Public, or # and up to 30 letters, numbers or hyphens.";
+  }
+
+  function renderChannelNames(runtime) {
     const list = (runtime && runtime.companion && runtime.companion.channels) || [];
-    const found = list.find((channel) => channel.index === index);
-    return found && found.name ? found.name : "Channel " + index;
+    const names = [...new Set(["Public", ...list.map((channel) => channel.name).filter(isChannel)])];
+    if (names.join() === channelsKey) return;
+    channelsKey = names.join();
+    $("channel-names").replaceChildren(...names.map((name) => new Option(name)));
   }
 
   function renderStatus(runtime, running) {
@@ -74,7 +93,7 @@
     if (runtime && runtime.transmit) {
       if (!tx.enabled) txText = "Off";
       else if (tx.blocked_reason) txText = "Blocked: " + tx.blocked_reason;
-      else txText = "On to " + (tx.channel_name || channelName(runtime, tx.channel_index));
+      else txText = tx.channel_name ? "On to " + tx.channel_name : "On";
     }
     setText("tx-state", txText);
     setOptional("tx-sends", Number.isInteger(tx.sends_last_hour)
@@ -124,5 +143,6 @@
     $("history-empty").hidden = history.length > 0;
   }
 
-  window.WxView = { TYPES, OUTCOMES, $, setText, setOptional, element, channelName, renderStatus, renderHistory };
+  window.WxView = { TYPES, OUTCOMES, $, setText, setOptional, element,
+    normalizeChannel, channelError, renderChannelNames, renderStatus, renderHistory };
 }());

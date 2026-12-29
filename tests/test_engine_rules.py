@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from engine_rig import Rig
 
+from wxalerts_openhop.channels import Prepared
 from wxalerts_openhop.engine import TEST_TEXT
 
 
@@ -77,7 +78,7 @@ async def test_goes_stale_while_waiting(tmp_path, clock):
 
 
 async def test_transmission_off_is_a_dry_run(tmp_path, clock):
-    rig = Rig(tmp_path, clock, transmit_enabled=False, channel_index=None)
+    rig = Rig(tmp_path, clock, transmit_enabled=False, channel_name=None)
     rig.engine.handle(rig.event())
     await rig.settle()
     assert rig.outcomes() == [("a1", "dry_run")]
@@ -91,8 +92,17 @@ async def test_blocked_reasons(tmp_path, clock):
     rig.engine.errors = ["bad"]
     assert "errors" in rig.engine.blocked_reason()
     rig.engine.errors = []
-    rig.sender.channels = []
-    assert "empty" in rig.engine.blocked_reason()
+    rig.sender.prepared = None
+    assert rig.engine.blocked_reason() == "The channel is being set up."
+    rig.sender.prepared = Prepared("#other", 1)
+    assert rig.engine.blocked_reason() == "The channel is being set up."
+    assert rig.engine.channel_index is None
+    rig.sender.prepared = Prepared("#alerts", reason="The companion has no free channel.")
+    assert rig.engine.blocked_reason() == "The companion has no free channel."
+    assert rig.engine.channel_index is None
+    rig.sender.node_name = "x" * 23
+    assert "longer" in rig.engine.blocked_reason()
+    rig.sender.node_name = "WxAlerts"
     rig.sender.state = "disconnected"
     assert rig.engine.blocked_reason() is None
     rig.sender.node_name = "x" * 22
@@ -105,8 +115,8 @@ async def test_blocked_reasons(tmp_path, clock):
 
 
 async def test_no_channel_chosen(tmp_path, clock):
-    rig = Rig(tmp_path, clock, channel_index=None)
-    assert "channel" in rig.engine.blocked_reason()
+    rig = Rig(tmp_path, clock, channel_name=None)
+    assert rig.engine.blocked_reason() == "No channel is chosen."
 
 
 async def test_too_long_is_never_truncated(tmp_path, clock):

@@ -28,7 +28,7 @@ def test_corrupt_file_is_defaults_with_an_error(tmp_path, data):
     ("key", "low", "high"),
     [
         ("companion_port", 1, 65535),
-        ("channel_index", 0, 39),
+        ("path_hash_mode", 0, 2),
         ("max_sends_per_hour", 1, 30),
         ("min_seconds_between_sends", 5, 600),
         ("send_jitter_seconds", 0, 30),
@@ -74,10 +74,26 @@ def test_valid_values_duplicates_and_unknown_keys(tmp_path):
         {
             "event_types": ["TO.W", "TO.W", "SV.W"],
             "test_request": {"id": "abc"},
-            "channel_index": None,
+            "channel_name": None,
             "other": 1,
         },
     )
     assert errors == []
     assert config.event_types == ("TO.W", "SV.W")
     assert config.test_request_id == "abc"
+
+
+@pytest.mark.parametrize("name", [None, "Public", "#a", "#wx-alerts-9", "#" + "a" * 30])
+def test_valid_channel_names(tmp_path, name):
+    config, errors = load(tmp_path, {"channel_name": name})
+    assert (config.channel_name, errors) == (name, [])
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["#A", "#", "weather", "public", "Public ", "#a b", "#a_b", "#a\n", "#" + "a" * 31, "", 1],
+)
+def test_invalid_channel_names(tmp_path, name):
+    config, errors = load(tmp_path, {"channel_name": name})
+    assert config.channel_name is None
+    assert len(errors) == 1 and errors[0].startswith("Channel ")

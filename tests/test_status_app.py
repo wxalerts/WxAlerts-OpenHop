@@ -10,7 +10,9 @@ import time
 
 from fake_server import SECRET, FakeCompanion
 
+from wxalerts_openhop import protocol as p
 from wxalerts_openhop.app import App
+from wxalerts_openhop.channels import channel_key
 from wxalerts_openhop.status import StatusRecorder
 
 
@@ -45,7 +47,7 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
     runtime = tmp_path / "runtime.json"
     config = tmp_path / "config.json"
     async with FakeCompanion() as server, FakeCompanion(node_name="Second") as second:
-        settings = {"companion_port": server.port, "channel_index": 2}
+        settings = {"companion_port": server.port, "channel_name": "Public"}
         config.write_text(json.dumps(settings))
         app = App(tmp_path, {}, poll_seconds=0.01)
         app.status._min_gap = 0.001
@@ -74,8 +76,8 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
         assert data["transmit"] == {
             "enabled": False,
             "blocked_reason": None,
-            "channel_index": 2,
-            "channel_name": "Alerts",
+            "channel_name": "Public",
+            "channel_index": 0,
             "text_budget_bytes": 150,
             "sends_last_hour": 0,
             "max_sends_per_hour": 12,
@@ -102,6 +104,13 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
         config.write_text(json.dumps(settings))
         await until(lambda: read(runtime)["companion"]["node_name"] == "Second")
         assert server.connections == 1 and second.connections == 1
+
+        settings.update(channel_name="#wx", path_hash_mode=1)
+        config.write_text(json.dumps(settings))
+        await until(lambda: read(runtime)["transmit"]["channel_index"] == 1)
+        assert read(runtime)["transmit"]["channel_name"] == "#wx"
+        assert channel_key("#wx").hex() not in (tmp_path / "state.json").read_text()
+        assert p.set_path_hash_mode(1) in second.received
 
         config.write_text("{broken")
         await until(lambda: read(runtime)["config_errors"])

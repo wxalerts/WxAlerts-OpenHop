@@ -4,6 +4,8 @@ from dataclasses import replace
 
 from engine_rig import Rig
 
+from wxalerts_openhop.channels import Prepared
+
 
 async def test_upgrade_replaces_a_waiting_revision(tmp_path, clock):
     rig = Rig(tmp_path, clock)
@@ -82,7 +84,7 @@ async def test_block_found_just_before_sending(tmp_path, clock):
     rig.held = True
     rig.engine.handle(rig.event())
     await rig.settle()
-    rig.sender.channels = []
+    rig.sender.prepared = Prepared("#alerts", reason="The companion has no free channel.")
     await rig.finish()
     assert rig.outcomes() == [("a1", "transmit_off")] and rig.sender.sent == []
 
@@ -94,3 +96,38 @@ async def test_stop_drops_waiting_without_history(tmp_path, clock):
     await rig.settle()
     await rig.engine.stop()
     assert rig.sender.sent == [] and rig.outcomes() == []
+
+
+async def test_changing_the_channel_drops_waiting(tmp_path, clock):
+    rig = Rig(tmp_path, clock)
+    rig.held = True
+    rig.engine.handle(rig.event())
+    await rig.settle()
+    # Even if the new channel is already usable, the item was admitted for the old one.
+    rig.sender.prepared = Prepared("#other", 2)
+    rig.engine.reconfigure(replace(rig.config, channel_name="#other"), [])
+    await rig.finish()
+    assert rig.outcomes() == [("a1", "transmit_off")] and rig.sender.sent == []
+    assert "changed" in rig.status.history[0]["detail"]
+
+
+async def test_a_send_waits_for_the_companion_to_come_back(tmp_path, clock):
+    rig = Rig(tmp_path, clock)
+    rig.sender.state = "disconnected"
+    rig.held = True
+    rig.engine.handle(rig.event())
+    await rig.settle()
+    assert rig.sender.sent == [] and rig.outcomes() == []
+    rig.sender.state = "connected"
+    await rig.finish()
+    assert rig.outcomes() == [("a1", "sent")]
+
+
+async def test_a_send_is_dropped_as_stale_if_the_companion_stays_away(tmp_path, clock):
+    rig = Rig(tmp_path, clock)
+    rig.sender.state = "disconnected"
+    rig.engine.handle(rig.event())
+    for _ in range(40):
+        await rig.settle()
+    assert rig.sender.sent == [] and rig.outcomes() == [("a1", "stale")]
+    assert rig.limiter.count_last_hour() == 0
