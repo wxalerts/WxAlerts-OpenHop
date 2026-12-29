@@ -23,8 +23,8 @@ log = logging.getLogger(__name__)
 PAGE_PATH = "/plugins/wxalerts.alerts/"
 DEFAULT_NAME = "openHop Repeater"
 PENDING_SECONDS = 900
-HEARTBEAT_SECONDS = 6 * 3600
-RETRY_SECONDS = 300
+CHECK_SECONDS = 300
+CHECK_SPACING_SECONDS = 15
 TOKEN_SLACK_SECONDS = 60
 MAX_HANDLED = 20
 
@@ -81,11 +81,14 @@ class Account:
         api: wxapi.WxApi,
         on_change: Callable[[], None],
         clock: Callable[[], float] = time.time,
+        monotonic: Callable[[], float] = time.monotonic,
     ):
         self._path = path
         self._api = api
         self._on_change = on_change
         self._clock = clock
+        self._monotonic = monotonic
+        self._check_at = self._checked_at = float("-inf")
         self._requests: list[AccountRequest] = []
         self._wake = asyncio.Event()
         self._data = self._load()
@@ -98,6 +101,11 @@ class Account:
     @property
     def signed_in(self) -> bool:
         return isinstance(self._data.get("token"), dict)
+
+    @property
+    def login(self) -> dict | None:
+        """The broker login, while the account lets this Repeater use it."""
+        return self._data.get("broker") if self.signed_in and self.state == "signed_in" else None
 
     def snapshot(self) -> dict:
         return {
@@ -161,10 +169,15 @@ class Account:
         self._requests.append(request)
         self._wake.set()
 
+    def check_soon(self) -> None:
+        """Something suggests the account changed. Calls close together make one check."""
+        self._check_at = min(self._check_at, self._checked_at + CHECK_SPACING_SECONDS)
+        self._wake.set()
+
     async def run(self) -> None:
-        delay = 0.0
         while True:
             if not self._requests:
+                delay = max(0.0, self._check_at - self._monotonic())
                 waiter = asyncio.create_task(self._wake.wait())
                 try:
                     await asyncio.wait([waiter], timeout=delay if self.signed_in else None)
@@ -174,14 +187,16 @@ class Account:
             try:
                 if self._requests:
                     await self._handle(self._requests.pop(0))
-                    delay = HEARTBEAT_SECONDS
-                elif self.signed_in:
-                    delay = await self._check()
+                    self._check_at = self._monotonic() + CHECK_SECONDS
+                elif self.signed_in and self._monotonic() >= self._check_at:
+                    self._checked_at = self._monotonic()
+                    self._check_at = self._checked_at + CHECK_SECONDS
+                    await self._check()
             except Exception as error:
                 # The relay must keep running whatever goes wrong here.
                 log.error("Account step failed: %s", type(error).__name__)
                 self._set("signed_in" if self.signed_in else "signed_out", START_AGAIN)
-                delay = RETRY_SECONDS
+                self._check_at = self._monotonic() + CHECK_SECONDS
 
     async def _handle(self, request: AccountRequest) -> None:
         self._data["handled"] = [*self._data["handled"], request.id][-MAX_HANDLED:]
@@ -316,8 +331,8 @@ class Account:
                 pass
         return await call(await self._refresh())
 
-    async def _check(self) -> float:
-        """Report in and read back this Repeater's standing. Returns the next delay."""
+    async def _check(self) -> None:
+        """Report in and read back this Repeater's standing."""
         instance_id, name = self._data["instance_id"], self._data.get("name") or DEFAULT_NAME
         try:
             standing = await self._authorized(
@@ -325,13 +340,13 @@ class Account:
             )
         except wxapi.SignInExpired:
             self._forget(EXPIRED)
-            return 0
+            return
         except wxapi.InstanceNotFound:
             standing = {"active": False, "deactivated_reason": "revoked"}
         except wxapi.ApiError as error:
             log.warning("Account check failed: %s", error)
             self._set(self.state, self._detail or NOT_CHECKED, self._code)
-            return RETRY_SECONDS
+            return
         reason = standing.get("deactivated_reason")
         if standing.get("active") is True:
             self._set("signed_in")
@@ -345,8 +360,6 @@ class Account:
             self._set("paused", PLAN_REQUIRED, "plan_required")
         else:
             self._set(self.state, NOT_CHECKED)
-            return RETRY_SECONDS
-        return HEARTBEAT_SECONDS
 
     async def _leave(self) -> bool:
         """Free the account's place. False when it may still be listed there."""

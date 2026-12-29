@@ -24,7 +24,8 @@ TOKEN_URL = OAUTH_BASE + "token/"
 REVOKE_URL = OAUTH_BASE + "revoke/"
 INSTANCES_URL = "https://api.wxalerts.org/integrations/openhop/instances"
 
-TIMEOUT_SECONDS = 20
+TIMEOUT_SECONDS = 15  # Any one step: connecting, sending, reading.
+TOTAL_SECONDS = 30  # The whole request, name lookup included.
 MAX_RESPONSE_BYTES = 65536
 
 T = TypeVar("T")
@@ -105,7 +106,7 @@ async def in_thread(call: Callable[[], T]) -> T:
         except RuntimeError:
             pass  # The loop closed while the request was out.
 
-    threading.Thread(target=work, daemon=True, name="wxalerts-api").start()
+    threading.Thread(target=work, daemon=True, name="wxalerts-net").start()
     return await future
 
 
@@ -130,7 +131,9 @@ class WxApi:
             **headers,
         }
         try:
-            status, raw = await in_thread(lambda: self._transport(method, url, headers, body))
+            status, raw = await asyncio.wait_for(
+                in_thread(lambda: self._transport(method, url, headers, body)), TOTAL_SECONDS
+            )
         except Exception as error:
             raise Unavailable(f"request failed: {type(error).__name__}") from None
         return status, _object(raw)

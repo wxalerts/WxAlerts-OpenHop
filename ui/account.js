@@ -27,12 +27,14 @@
     const account = (runtime && runtime.account) || null;
     if (!account || !running) return { title: "Status unavailable", detail: "", action: "", link: null, tone: "" };
     const connected = account.state === "signed_in" || account.state === "paused";
+    const link = (account.state === "signed_in" && runtime.connection) || {};
+    const down = link.state === "disconnected";
     return {
-      title: TITLES[account.state] || "Status unavailable",
-      detail: account.detail || (account.state === "signed_out" ? "Sign in to connect this Repeater to your account." : ""),
+      title: down ? "Connection lost" : link.state === "connecting" ? "Connecting" : TITLES[account.state] || "Status unavailable",
+      detail: (down && link.detail) || account.detail || (account.state === "signed_out" ? "Sign in to connect this Repeater to your account." : ""),
       action: connected ? "sign_out" : account.state === "signed_out" ? "sign_in" : "",
       link: LINKS[account.code] || null,
-      tone: account.state === "signed_in" ? "ready" : account.state === "paused" ? "caution" : ""
+      tone: account.state === "signed_in" && !down && link.state !== "connecting" ? "ready" : down || account.state === "paused" ? "caution" : ""
     };
   }
 

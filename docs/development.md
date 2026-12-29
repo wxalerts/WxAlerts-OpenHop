@@ -7,7 +7,8 @@ from source. Run the commands below from the repository root.
 
 ## Local development
 
-The service has no runtime dependencies. Python 3.10 or newer.
+The service needs Python 3.10 or newer and `paho-mqtt`, for the connection to
+WxAlerts.
 
 ```sh
 python3 -m venv .venv

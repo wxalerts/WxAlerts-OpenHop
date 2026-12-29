@@ -89,6 +89,11 @@ test("the account panel offers one action and only opens the WxAlerts sign-in pa
   assert.equal(show("paused", { code: "plan_required" }).action, "sign_out");
   assert.equal(show("signing_in").action, "");
   assert.equal(show("signed_out", { code: "instance_limit" }).link.href, "https://wxalerts.org/account/");
+  const linked = (state, detail) => describe({ account: { state: "signed_in" }, connection: { state, detail } }, true);
+  assert.deepEqual([linked("connected").title, linked("connected").tone], ["Connected", "ready"]);
+  assert.deepEqual([linked("connecting").title, linked("connecting").tone], ["Connecting", ""]);
+  const lost = linked("disconnected", "Lost.");
+  assert.deepEqual([lost.title, lost.detail, lost.tone, lost.action], ["Connection lost", "Lost.", "caution", "sign_out"]);
   assert.equal(describe({}, true).action, "");
   assert.equal(describe({ account: { state: "signed_in" } }, false).action, "");
   assert.ok(canOpen("https://auth.wxalerts.org/application/o/authorize/?x=1"));

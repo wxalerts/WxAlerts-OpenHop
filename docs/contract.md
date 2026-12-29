@@ -79,8 +79,10 @@ directory, readable only by the service's user. They are never in
 `config.json`, `runtime.json` or the log. A code in `config.json` works once,
 for a few minutes, and only with the verifier.
 
-At start and every six hours the service reports to the account and reads back
-its standing. A Repeater removed on wxalerts.org signs out and never signs
+While signed in, the service holds an MQTT connection to WxAlerts open and
+listens on its own status topic. At start, every five minutes, and within 15
+seconds of a lost connection or a notice that its login was turned off, it
+reports to the account and reads back its standing. A Repeater removed on wxalerts.org signs out and never signs
 itself back in. One the plan no longer covers is paused and resumes by itself.
 
 | `account` key | Meaning |
@@ -90,6 +92,16 @@ itself back in. One the plan no longer covers is paused and resumes by itself.
 | `detail` | Empty, or one sentence for the operator. |
 | `request_id` | The last `account_request.id` that finished. |
 | `authorize_url` | Where to sign in, while a sign-in is waiting. |
+
+`connection` in `runtime.json` is the state of the MQTT connection: `state` is
+`off` (not signed in, or paused), `connecting`, `connected` or `disconnected`,
+and `detail` is empty or one sentence for the operator. It carries no warnings
+yet, and says nothing about `feed`.
+
+Every request has a time limit. An HTTPS step gets 15 seconds and the whole
+request 30. Opening the MQTT connection gets 30 seconds, and a silent one is
+noticed within about 45 seconds. It is tried again after 2 seconds, then less
+often, up to every two minutes.
 
 ## Alert narrative contract
 
@@ -104,7 +116,7 @@ Written atomically at least every 15 seconds and on every change.
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "0.2.2",
   "updated_at": 1798560000.0,
   "companion": {
     "state": "connected",
@@ -115,6 +127,7 @@ Written atomically at least every 15 seconds and on every change.
     "channels": [{"index": 0, "name": "Public"}]
   },
   "account": {"state": "signed_out", "code": null, "detail": "", "request_id": null, "authorize_url": null},
+  "connection": {"state": "off", "detail": ""},
   "feed": {"source": "none", "state": "not_configured", "detail": "Live warnings are not available in this version."},
   "transmit": {
     "enabled": false,

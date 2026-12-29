@@ -60,6 +60,7 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
             "updated_at",
             "companion",
             "account",
+            "connection",
             "feed",
             "transmit",
             "config_errors",

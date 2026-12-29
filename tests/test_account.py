@@ -186,7 +186,7 @@ async def test_refused_registration_keeps_nothing(tmp_path, server, clock, answe
 async def test_heartbeat_refreshes_and_stores_the_rotated_token(tmp_path, server, clock):
     account = make(tmp_path, server, clock)
     await sign_in(account, server)
-    assert await account._check() == 6 * 3600
+    await account._check()
     assert server.names()[-1] == "heartbeat" and "refresh" not in server.names()
     clock.now += 6 * 3600
     await account._check()
@@ -230,13 +230,13 @@ async def test_outages_never_sign_out_but_a_dead_sign_in_does(tmp_path, server, 
     account = make(tmp_path, server, clock)
     await sign_in(account, server)
     server.offline = True
-    assert await account._check() == 300
+    await account._check()
     server.offline = False
     clock.now += 7200
     for answer in ((500, {}), (400, {"error": "invalid_client"}), (404, {"detail": "Not Found"})):
         name = "heartbeat" if answer[0] == 404 else "refresh"
         server.answers = {name: answer}
-        assert await account._check() == 300
+        await account._check()
         assert account.state == "signed_in" and account.signed_in
     server.answers = {"refresh": (400, {"error": "invalid_grant"})}
     clock.now += 7200
@@ -361,3 +361,49 @@ async def test_a_redirect_is_not_followed_and_errors_keep_their_body():
         web.shutdown()
         web.server_close()
     assert seen == ["/move", "/full"]
+
+
+async def test_a_request_that_never_answers_is_given_up(monkeypatch):
+    monkeypatch.setattr(wxapi, "TOTAL_SECONDS", 0.05)
+    release = threading.Event()
+
+    def stuck(*args):
+        release.wait(5)
+        return 200, b"{}"
+
+    try:
+        with pytest.raises(wxapi.Unavailable, match="TimeoutError"):
+            await wxapi.WxApi(stuck).heartbeat("t", "i", "n")
+    finally:
+        release.set()
+
+
+async def test_checks_run_on_a_schedule_and_soon_after_a_notice(tmp_path, server, clock):
+    ticks = [1000.0]
+    account = Account(
+        tmp_path / "account.json", wxapi.WxApi(server), lambda: None, clock, lambda: ticks[0]
+    )
+    await sign_in(account, server)
+    assert account.login["username"] == "ha-abc"
+    task = asyncio.create_task(account.run())
+
+    async def checks_after(step, poke=False):
+        ticks[0] += step
+        if poke:
+            account.check_soon()
+        account._wake.set()
+        await asyncio.sleep(0.05)
+        return server.names().count("heartbeat")
+
+    try:
+        assert await checks_after(0) == 1  # at start
+        assert await checks_after(299) == 1
+        assert await checks_after(1) == 2
+        assert await checks_after(5, poke=True) == 2  # too close to the last one
+        assert await checks_after(10) == 3
+        server.answers["heartbeat"] = (200, {"active": False, "deactivated_reason": "revoked"})
+        assert await checks_after(20, poke=True) == 4
+        assert account.state == "signed_out" and account.login is None
+        assert await checks_after(9999) == 4
+    finally:
+        task.cancel()
