@@ -33,6 +33,9 @@ substitute for a NOAA Weather Radio or Wireless Emergency Alerts.
 
 ## License and contributing
 
-Free to install and run as published. The source is public so you can read
-it, but it is not open source: modified versions may not be run or
-distributed. See [LICENSE](LICENSE). Issues and pull requests are welcome.
+Copyright (c) 2026 WX Alerts, Inc. Licensed under the GNU Affero General
+Public License, version 3. See [LICENSE](LICENSE). Issues and pull requests
+are welcome; contributions are accepted under the same license.
+
+Use of the WxAlerts service through this plugin is subject to the
+[WxAlerts Terms of Service](https://wxalerts.org/terms).
