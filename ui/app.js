@@ -14,6 +14,7 @@
     companion_host: "127.0.0.1",
     companion_port: 5050,
     transmit_enabled: false,
+    relay_nws_tests: false,
     channel_name: null,
     path_hash_mode: null,
     event_types: CODES,
@@ -141,6 +142,7 @@
 
   function fillForm() {
     $("transmit").checked = saved.transmit_enabled === true;
+    $("relay_nws_tests").checked = saved.relay_nws_tests === true;
     $("channel").value = typeof saved.channel_name === "string" ? saved.channel_name : "";
     const types = Array.isArray(saved.event_types) ? saved.event_types : DEFAULTS.event_types;
     for (const box of $("types").querySelectorAll("input")) box.checked = types.includes(box.value);
@@ -153,6 +155,7 @@
   function readForm() {
     const values = {
       transmit_enabled: $("transmit").checked,
+      relay_nws_tests: $("relay_nws_tests").checked,
       channel: $("channel").value,
       types: Array.from($("types").querySelectorAll("input:checked"), (box) => box.value)
     };
@@ -167,6 +170,7 @@
     const others = (Array.isArray(saved.event_types) ? saved.event_types : []).filter((code) => !CODES.includes(code));
     const config = Object.assign({}, saved, {
       transmit_enabled: values.transmit_enabled,
+      relay_nws_tests: values.relay_nws_tests,
       channel_name: values.channel || null,
       event_types: values.types.concat(others)
     });

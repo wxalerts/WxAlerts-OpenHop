@@ -27,6 +27,7 @@ class Config:
     send_jitter_seconds: int = 8
     stale_after_seconds: int = 300
     log_level: str = "INFO"
+    relay_nws_tests: bool = False
     test_request_id: str | None = None
     account_request: AccountRequest | None = None
 
@@ -118,6 +119,7 @@ LABELS = {
     "send_jitter_seconds": "Random send delay",
     "stale_after_seconds": "Maximum warning age",
     "log_level": "Log level",
+    "relay_nws_tests": "Relay NWS weekly tests",
     "test_request": "Test message request",
     "account_request": "WxAlerts sign-in request",
 }
@@ -134,6 +136,7 @@ _KEYS: dict[str, tuple[str, Callable[[object], object]]] = {
     "send_jitter_seconds": ("send_jitter_seconds", _integer(0, 30)),
     "stale_after_seconds": ("stale_after_seconds", _integer(60, 1800)),
     "log_level": ("log_level", _log_level),
+    "relay_nws_tests": ("relay_nws_tests", _boolean),
     "test_request": ("test_request_id", _test_request),
     "account_request": ("account_request", _account_request),
 }

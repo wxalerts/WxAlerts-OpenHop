@@ -54,6 +54,11 @@ def alerts_topic(login: dict | None) -> str | None:
     return f"V2/{account}/NWS/#"
 
 
+def nws_test_topic(alerts: str) -> str:
+    """NWS weekly radio tests of the same account."""
+    return alerts.removesuffix("NWS/#") + "TEST/#"
+
+
 class PahoSession:
     """One connection. paho runs in its own thread and reports back to the loop."""
 
@@ -67,10 +72,12 @@ class PahoSession:
         self._on_status = on_status
         self._on_alert = on_alert
         self._alerts = alerts_topic(login) if on_alert else None
+        self._tests = nws_test_topic(self._alerts) if self._alerts else None
         self._loop = asyncio.get_running_loop()
         self._ready: asyncio.Future[None] = self._loop.create_future()
         self._closed = asyncio.Event()
         self._stopping = False
+        self._tests_mid: int | None = None
         self._topic = f"{login['topic_prefix']}status"
         client = mqtt.Client(
             mqtt.CallbackAPIVersion.VERSION2,
@@ -110,8 +117,13 @@ class PahoSession:
             return
         topics = [t for t in (self._topic, self._alerts) if t]
         client.subscribe([(topic, 1) for topic in topics])
+        # Asked for on its own: a server that does not allow it yet must not cost the warnings.
+        if self._tests:
+            _, self._tests_mid = client.subscribe(self._tests, 1)
 
     def _subscribed(self, client, userdata, mid, reasons, properties) -> None:
+        if mid == self._tests_mid:
+            return
         failed = any(reason.is_failure for reason in reasons)
         self._post(self._settle, ConnectionError("subscription refused") if failed else None)
 
@@ -119,7 +131,9 @@ class PahoSession:
         if message.topic == self._topic:
             if len(message.payload) <= MAX_STATUS_BYTES:
                 self._post(self._on_status, message.payload)
-        elif self._alerts and mqtt.topic_matches_sub(self._alerts, message.topic):
+        elif any(
+            t and mqtt.topic_matches_sub(t, message.topic) for t in (self._alerts, self._tests)
+        ):
             if len(message.payload) <= MAX_ALERT_BYTES:
                 self._post(self._on_alert, message.payload)
 

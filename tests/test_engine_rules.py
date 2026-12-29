@@ -222,3 +222,18 @@ async def test_a_send_is_recorded_for_the_next_start(tmp_path, clock):
     rig.engine.handle(rig.event())
     await rig.settle()
     assert Rig(tmp_path, clock).ledger.send_ages() == [0]
+
+
+async def test_a_weekly_test_is_relayed_only_when_turned_on(tmp_path, clock):
+    (tmp_path / "off").mkdir()
+    (tmp_path / "on").mkdir()
+    off = Rig(tmp_path / "off", clock)
+    text = "TEST ONLY: weekly radio test."
+    off.engine.handle(off.event("rwt-1", kind="nws_test", text=text, event_type=""))
+    assert off.engine.waiting == []
+    # Warning types do not apply to a test.
+    on = Rig(tmp_path / "on", clock, relay_nws_tests=True, event_types=())
+    on.engine.handle(on.event("rwt-1", kind="nws_test", text=text, event_type=""))
+    assert [(w.kind, w.text) for w in on.engine.waiting] == [("nws_test", text)]
+    await on.finish()
+    await off.finish()

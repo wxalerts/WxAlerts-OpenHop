@@ -22,6 +22,8 @@ DEFAULT_EVENT_TYPES = tuple(EVENT_TYPE_NAMES)
 
 KINDS = ("new", "upgrade", "cancel", "expire")
 SEND_KINDS = ("new", "upgrade")
+# An NWS weekly radio test from the account's TEST topic. Only the live feed makes one.
+RADIO_TEST = "nws_test"
 
 ALERT_ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,64}")
 EVENT_TYPE_RE = re.compile(r"[A-Z]{2}\.[A-Z]")

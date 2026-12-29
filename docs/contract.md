@@ -43,6 +43,7 @@ When the service connects, and whenever the settings change, it applies
 | `stale_after_seconds` | integer | `300` | 60 to 1800. An alert older than this is dropped, never sent late. |
 | `log_level` | string | `"INFO"` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
 | `account_request` | object or null | `null` | One sign-in step, see [Account](#account). A new `id` runs it once. |
+| `relay_nws_tests` | boolean | `false` | Relay NWS weekly radio tests for the account's saved places. |
 | `test_request` | object or null | `null` | `{"id": "<string, 1 to 64 chars>"}`. A new id asks the service for one test message. |
 
 Default `event_types`: `TO.W`, `SV.W`, `FF.W`, `EW.W`, `HU.W`, `BZ.W`, `IS.W`,
@@ -111,6 +112,12 @@ warning: a higher one than already handled for that alert is an upgrade. A
 message whose `status` is not `active` drops anything still waiting for that
 alert. Nothing is retained or backfilled, and a warning first issued longer ago
 than `stale_after_seconds` is not announced unless its `threat.level` is set.
+
+The service also subscribes to `V2/{account}/TEST/#`, where NWS weekly radio
+tests for those places arrive. With `relay_nws_tests` on, one is relayed as a
+`TEST ONLY: ` line under the same spacing, age and duplicate rules as a warning,
+and shows in recent activity as `nws_test`. A server that does not allow that
+topic yet leaves the warnings working. Not every NWS office issues a text test.
 
 Every request has a time limit. An HTTPS step gets 15 seconds and the whole
 request 30. Opening the MQTT connection gets 30 seconds, and a silent one is

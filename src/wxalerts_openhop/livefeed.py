@@ -5,13 +5,16 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from datetime import datetime
 
-from .compose import HAZARDS, compose, threat_level
-from .events import AlertEvent, parse_event
+from .compose import HAZARDS, compose, radio_test_text, threat_level
+from .events import RADIO_TEST, AlertEvent, parse_event
 from .link import Link, alerts_topic
 
 log = logging.getLogger(__name__)
+
+OFFICE_RE = re.compile(r"[A-Z]{4}")
 
 SIGN_IN = "Sign in to receive warnings."
 NO_TOPIC = "WxAlerts has not given this Repeater a warning feed. Sign out, then sign in again."
@@ -26,11 +29,30 @@ def _time(value: object) -> datetime:
     return moment
 
 
+def _radio_test(data: dict) -> AlertEvent:
+    office, number = data.get("office"), data.get("id")
+    if not isinstance(office, str) or not OFFICE_RE.fullmatch(office) or type(number) is not int:
+        raise ValueError("not a weekly test message")
+    published = _time(data.get("published_at")).timestamp()
+    return AlertEvent(
+        alert_id=f"rwt-{number}",
+        kind=RADIO_TEST,
+        revision=0,
+        event_type="",
+        mesh_text=radio_test_text(office),
+        issued_at=published,
+        # The engine drops it far sooner, at the configured maximum age.
+        expires_at=published + 3600,
+    )
+
+
 def event_from_alert(payload: bytes) -> AlertEvent | None:
     """One alert message as an event, or None when there is nothing to do with it."""
     data = json.loads(payload)
     if not isinstance(data, dict) or data.get("v") != 2:
         raise ValueError("not a version 2 alert message")
+    if data.get("type") == "RWT":
+        return _radio_test(data)
     ended = data.get("status") != "active"
     level = threat_level(data.get("threat"))
     # A higher threat is news now, however long ago the warning was first issued.
