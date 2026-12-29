@@ -95,8 +95,19 @@ itself back in. One the plan no longer covers is paused and resumes by itself.
 
 `connection` in `runtime.json` is the state of the MQTT connection: `state` is
 `off` (not signed in, or paused), `connecting`, `connected` or `disconnected`,
-and `detail` is empty or one sentence for the operator. It carries no warnings
-yet, and says nothing about `feed`.
+and `detail` is empty or one sentence for the operator.
+
+## Live feed
+
+On the same connection the service subscribes to `V2/{account}/NWS/#`, where
+`{account}` is the login's `v2_key`, else its `v2_user_id`. That topic carries
+the alerts of the account's saved places, so those places are the Repeater's
+area. A message is relayed from its `mesh` object, `{"text", "level"}`; one with
+`mesh` null is ignored. `level` is the threat level: a higher one than already
+handled for that alert is an upgrade. A message whose `status` is not `active`
+drops anything still waiting for that alert. Nothing is retained or backfilled,
+and a warning first issued longer ago than `stale_after_seconds` is not
+announced unless its `level` is above 0.
 
 Every request has a time limit. An HTTPS step gets 15 seconds and the whole
 request 30. Opening the MQTT connection gets 30 seconds, and a silent one is
@@ -116,7 +127,7 @@ Written atomically at least every 15 seconds and on every change.
 
 ```json
 {
-  "version": "0.2.2",
+  "version": "0.3.0",
   "updated_at": 1798560000.0,
   "companion": {
     "state": "connected",
@@ -128,7 +139,7 @@ Written atomically at least every 15 seconds and on every change.
   },
   "account": {"state": "signed_out", "code": null, "detail": "", "request_id": null, "authorize_url": null},
   "connection": {"state": "off", "detail": ""},
-  "feed": {"source": "none", "state": "not_configured", "detail": "Live warnings are not available in this version."},
+  "feed": {"source": "live", "state": "not_configured", "detail": "Sign in to receive warnings."},
   "transmit": {
     "enabled": false,
     "warning_types_enabled": 9,
@@ -156,8 +167,8 @@ Written atomically at least every 15 seconds and on every change.
 - Times are Unix seconds.
 - `companion.state`: `connecting`, `connected` or `disconnected`.
 - `feed.state`: `not_configured`, `connecting`, `connected` or `disconnected`.
-- `feed.source`: `none` for the unconfigured feed, `developer` for the local
-  test file, or `live` for a future authenticated production feed. A connected
+- `feed.source`: `live` for the WxAlerts feed, or `developer` for the local
+  test file. A connected
   developer or unidentified feed does not establish live warning readiness.
 - `transmit.warning_types_enabled`: the number of configured warning types
   currently applied by the service (zero means no warnings are selected).

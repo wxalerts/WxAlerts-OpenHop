@@ -89,6 +89,8 @@ class Engine:
             return
         if self._ledger.is_handled(event.alert_id, event.revision):
             return
+        # Already handled at a lower level, so this one reports a higher threat.
+        kind = "upgrade" if self._ledger.is_handled(event.alert_id, 0) else event.kind
         saved = self._ledger.mark_handled(event.alert_id, event.revision, event.expires_at)
         older = next((w for w in self.waiting if w.alert_id == event.alert_id), None)
         if older is not None and older.revision >= event.revision:
@@ -98,7 +100,7 @@ class Engine:
             position = self.waiting.index(older)
             self._remove(older)
         item = Pending(
-            kind=event.kind,
+            kind=kind,
             text=event.mesh_text,
             issued_at=event.issued_at,
             expires_at=event.expires_at,

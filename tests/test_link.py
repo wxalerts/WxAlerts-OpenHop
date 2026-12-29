@@ -22,7 +22,7 @@ LOGIN = {
 
 
 class FakeSession:
-    def __init__(self, login, on_status, failure):
+    def __init__(self, login, on_status, failure, on_alert=None):
         self.login, self.on_status, self.failure = login, on_status, failure
         self.dropped = asyncio.Event()
         self.closed = False
@@ -63,9 +63,9 @@ class Rig:
     def notice(self):
         self.notices += 1
 
-    def make(self, login, on_status):
+    def make(self, login, on_status, on_alert=None):
         failure = self.failures.pop(0) if self.failures else None
-        self.sessions.append(FakeSession(login, on_status, failure))
+        self.sessions.append(FakeSession(login, on_status, failure, on_alert))
         return self.sessions[-1]
 
     async def sleep(self, seconds):

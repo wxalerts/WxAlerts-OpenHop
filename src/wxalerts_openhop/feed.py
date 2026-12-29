@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .events import SEND_KINDS, AlertEvent, parse_event
+from .livefeed import LiveFeed
 from .narrative import TEST_MARKERS, is_marked_test
 
 log = logging.getLogger(__name__)
@@ -26,15 +27,6 @@ class Feed(Protocol):
     detail: str
 
     async def run(self, on_event: EventCallback) -> None: ...
-
-
-class NullFeed:
-    source = "none"
-    state = "not_configured"
-    detail = "Live warnings are not available in this version."
-
-    async def run(self, on_event: EventCallback) -> None:
-        await asyncio.Event().wait()
 
 
 class DevFileFeed:
@@ -99,4 +91,4 @@ class DevFileFeed:
 
 def make_feed(environ: Mapping[str, str]) -> Feed:
     path = environ.get(DEV_FEED_ENV)
-    return DevFileFeed(path) if path else NullFeed()
+    return DevFileFeed(path) if path else LiveFeed()

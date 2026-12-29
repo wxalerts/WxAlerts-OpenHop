@@ -280,7 +280,7 @@ def runtime():
     name = settings.get("channel_name")
     names = channel_names() if up else []
     return {
-        "version": "0.2.2",
+        "version": "0.3.0",
         "updated_at": time.time() - (600 if scenario == "disconnected" else 2),
         "companion": {
             "state": "connected" if up else "disconnected",

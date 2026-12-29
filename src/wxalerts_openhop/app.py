@@ -17,6 +17,7 @@ from .feed import make_feed
 from .ledger import HeardCache, SentLedger
 from .limiter import SendLimiter
 from .link import Link, PahoSession, Session
+from .livefeed import LiveFeed
 from .status import StatusRecorder
 from .text import MESH_TEXT_MAX_BYTES, text_budget
 from .wxapi import WxApi
@@ -45,9 +46,16 @@ class App:
         self.status = StatusRecorder(data_dir / "runtime.json", time.time)
         self.status.snapshot = self.snapshot
         self.account = Account(data_dir / "account.json", api or WxApi(), self._on_account)
+        live = self.feed if isinstance(self.feed, LiveFeed) else None
         self.link = Link(
-            lambda: self.account.login, self.account.check_soon, self.status.request_write, session
+            lambda: self.account.login,
+            self.account.check_soon,
+            self.status.request_write,
+            session,
+            on_alert=live.receive if live else None,
         )
+        if live:
+            live.link = self.link
         # Monotonic, so a wall clock jump cannot shorten the spacing.
         self.limiter = SendLimiter(config.min_seconds_between_sends, time.monotonic)
         ledger = SentLedger(data_dir / "state.json", time.time)

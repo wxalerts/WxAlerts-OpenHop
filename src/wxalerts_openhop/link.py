@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import random
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Protocol
@@ -24,6 +25,8 @@ FIRST_RETRY_SECONDS = 2
 MAX_RETRY_SECONDS = 120
 STEADY_SECONDS = 60
 MAX_STATUS_BYTES = 4096
+MAX_ALERT_BYTES = 1_048_576  # A large warning carries its full text and shape.
+ACCOUNT_RE = re.compile(r"[a-z0-9]{1,64}")
 
 RETRYING = "The connection to WxAlerts was lost. It will be tried again."
 REFUSED = "WxAlerts refused this Repeater's login. Sign out, then sign in again."
@@ -41,12 +44,29 @@ class Session(Protocol):
     async def close(self) -> None: ...
 
 
+def alerts_topic(login: dict | None) -> str | None:
+    """The alerts of this account's saved places: by account key, else by account id."""
+    login = login or {}
+    account = login.get("v2_key") or login.get("v2_user_id")
+    account = str(account) if type(account) is int else account
+    if not isinstance(account, str) or not ACCOUNT_RE.fullmatch(account):
+        return None
+    return f"V2/{account}/NWS/#"
+
+
 class PahoSession:
     """One connection. paho runs in its own thread and reports back to the loop."""
 
-    def __init__(self, login: dict, on_status: Callable[[bytes], None]):
+    def __init__(
+        self,
+        login: dict,
+        on_status: Callable[[bytes], None],
+        on_alert: Callable[[bytes], None] | None = None,
+    ):
         self._login = login
         self._on_status = on_status
+        self._on_alert = on_alert
+        self._alerts = alerts_topic(login) if on_alert else None
         self._loop = asyncio.get_running_loop()
         self._ready: asyncio.Future[None] = self._loop.create_future()
         self._closed = asyncio.Event()
@@ -88,15 +108,20 @@ class PahoSession:
             kind = LoginRefused if refused else ConnectionError
             self._post(self._settle, kind(reason.getName()))
             return
-        client.subscribe(self._topic, qos=1)
+        topics = [t for t in (self._topic, self._alerts) if t]
+        client.subscribe([(topic, 1) for topic in topics])
 
     def _subscribed(self, client, userdata, mid, reasons, properties) -> None:
         failed = any(reason.is_failure for reason in reasons)
         self._post(self._settle, ConnectionError("subscription refused") if failed else None)
 
     def _message(self, client, userdata, message) -> None:
-        if message.topic == self._topic and len(message.payload) <= MAX_STATUS_BYTES:
-            self._post(self._on_status, message.payload)
+        if message.topic == self._topic:
+            if len(message.payload) <= MAX_STATUS_BYTES:
+                self._post(self._on_status, message.payload)
+        elif self._alerts and mqtt.topic_matches_sub(self._alerts, message.topic):
+            if len(message.payload) <= MAX_ALERT_BYTES:
+                self._post(self._on_alert, message.payload)
 
     def _disconnected(self, client, userdata, flags, reason, properties) -> None:
         self._post(self._settle, ConnectionError("closed while connecting"))
@@ -150,11 +175,13 @@ class Link:
         login: Callable[[], dict | None],
         on_notice: Callable[[], None],
         on_change: Callable[[], None],
-        session: Callable[[dict, Callable[[bytes], None]], Session] = PahoSession,
+        session: Callable[..., Session] = PahoSession,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         monotonic: Callable[[], float] = time.monotonic,
         rand: Callable[[], float] = random.random,
+        on_alert: Callable[[bytes], None] | None = None,
     ):
+        self._on_alert = on_alert
         self._get_login = login
         self._on_notice = on_notice
         self._on_change = on_change
@@ -166,6 +193,11 @@ class Link:
         self._current: dict | None = None
         self.state = "off"
         self.detail = ""
+
+    @property
+    def login(self) -> dict | None:
+        """The login the current connection was opened with."""
+        return self._current
 
     def snapshot(self) -> dict:
         return {"state": self.state, "detail": self.detail}
@@ -221,7 +253,7 @@ class Link:
             started = None
             session = None
             try:
-                session = self._session(login, self._status)
+                session = self._session(login, self._status, self._on_alert)
                 await asyncio.wait_for(session.open(), OPEN_SECONDS)
                 started, refusals = self._monotonic(), 0
                 self._set("connected")
