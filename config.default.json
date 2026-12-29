@@ -1,0 +1,13 @@
+{
+  "companion_host": "127.0.0.1",
+  "companion_port": 5050,
+  "transmit_enabled": false,
+  "channel_index": null,
+  "event_types": ["TO.W", "SV.W", "FF.W", "EW.W", "HU.W", "BZ.W", "IS.W", "SQ.W", "TS.W"],
+  "max_sends_per_hour": 12,
+  "min_seconds_between_sends": 30,
+  "send_jitter_seconds": 8,
+  "stale_after_seconds": 300,
+  "log_level": "INFO",
+  "test_request": null
+}

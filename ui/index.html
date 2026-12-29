@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>WxAlerts</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+<script src="./view.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>WxAlerts</h1>
+  <p>National Weather Service warnings on your mesh channel.</p>
+</header>
+<main>
+  <noscript><p class="notice">Turn on JavaScript to use this page.</p></noscript>
+
+  <section id="signed-out" class="card" aria-labelledby="signed-out-title" hidden>
+    <h2 id="signed-out-title">Sign in required</h2>
+    <p>Sign in to the Repeater dashboard to manage WxAlerts.</p>
+    <p><a class="button" href="/">Open the dashboard</a></p>
+  </section>
+
+  <div id="page" hidden>
+    <p id="service-notice" class="notice" role="alert" hidden></p>
+
+    <section aria-labelledby="status-title">
+      <h2 id="status-title" class="visually-hidden">Status</h2>
+      <dl class="status">
+        <div class="card">
+          <dt>Companion</dt>
+          <dd id="companion-state" aria-live="polite">Checking</dd>
+          <dd id="companion-error" class="detail" hidden></dd>
+        </div>
+        <div class="card">
+          <dt>WxAlerts feed</dt>
+          <dd id="feed-state" aria-live="polite">Checking</dd>
+          <dd id="feed-detail" class="detail" hidden></dd>
+        </div>
+        <div class="card">
+          <dt>Transmission</dt>
+          <dd id="tx-state" aria-live="polite">Checking</dd>
+          <dd id="tx-sends" class="detail" hidden></dd>
+          <dd id="tx-budget" class="detail warning" hidden></dd>
+        </div>
+      </dl>
+      <div id="config-errors" class="notice" role="alert" hidden>
+        <p>Settings errors</p>
+        <ul id="config-error-list"></ul>
+      </div>
+    </section>
+
+    <p id="load-error" class="notice" role="alert" hidden></p>
+
+    <div class="columns">
+      <section id="settings" class="card" aria-labelledby="settings-title" hidden>
+        <h2 id="settings-title">Settings</h2>
+        <form id="settings-form" novalidate>
+          <div class="primary-row">
+            <label class="switch-row" for="transmit">
+              <input type="checkbox" role="switch" id="transmit">
+              <span>Send warnings on the mesh</span>
+            </label>
+            <div class="channel">
+              <label for="channel">Channel</label>
+              <select id="channel"></select>
+            </div>
+          </div>
+          <fieldset>
+            <legend>Warning types</legend>
+            <div id="types" class="types"></div>
+          </fieldset>
+          <details id="advanced">
+            <summary>Advanced</summary>
+            <div class="fields">
+              <div class="field">
+                <label for="companion_host">Companion host</label>
+                <input id="companion_host" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <p id="companion_host-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="companion_port">Companion port</label>
+                <input id="companion_port" type="number" inputmode="numeric" min="1" max="65535">
+                <p id="companion_port-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="max_sends_per_hour">Sends per hour</label>
+                <input id="max_sends_per_hour" type="number" inputmode="numeric" min="1" max="30">
+                <p id="max_sends_per_hour-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="min_seconds_between_sends">Seconds between sends</label>
+                <input id="min_seconds_between_sends" type="number" inputmode="numeric" min="5" max="600">
+                <p id="min_seconds_between_sends-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="send_jitter_seconds">Wait before sending (seconds)</label>
+                <input id="send_jitter_seconds" type="number" inputmode="numeric" min="0" max="30">
+                <p id="send_jitter_seconds-error" class="error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="stale_after_seconds">Drop warnings older than (seconds)</label>
+                <input id="stale_after_seconds" type="number" inputmode="numeric" min="60" max="1800">
+                <p id="stale_after_seconds-error" class="error" hidden></p>
+              </div>
+            </div>
+          </details>
+          <div class="actions">
+            <button type="submit" id="save" class="button" disabled>Save</button>
+            <span id="save-status" role="status"></span>
+            <span id="save-error" class="error" role="alert"></span>
+          </div>
+        </form>
+      </section>
+
+      <section id="test" class="card" aria-labelledby="test-title" hidden>
+        <h2 id="test-title">Test message</h2>
+        <button type="button" id="test-button" class="button" disabled aria-describedby="test-reason">Send test message</button>
+        <p id="test-reason" class="detail" hidden></p>
+        <p id="test-result" role="status"></p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="activity-title">
+      <h2 id="activity-title">Recent activity</h2>
+      <p id="history-empty">No warnings yet.</p>
+      <table id="history" role="table" hidden>
+        <caption class="visually-hidden">Recent activity, newest first</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Time</th>
+            <th scope="col" role="columnheader">Type</th>
+            <th scope="col" role="columnheader">Message</th>
+            <th scope="col" role="columnheader">Outcome</th>
+          </tr>
+        </thead>
+        <tbody id="history-body" role="rowgroup"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button class="button secondary" value="cancel" autofocus>Cancel</button>
+      <button class="button" value="send">Send</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

@@ -31,6 +31,42 @@ plugin catalogue.
 Official NWS warnings are authoritative. This plugin relays them and is not a
 substitute for a NOAA Weather Radio or Wireless Emergency Alerts.
 
+## Development
+
+The service has no runtime dependencies. Python 3.10 or newer.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/ruff check .
+.venv/bin/pytest
+.venv/bin/python -m build --wheel
+.venv/bin/python tests/check_wheel.py dist/*.whl
+```
+
+Work on the dashboard page without a Repeater:
+
+```sh
+python3 tools/ui_dev_server.py
+```
+
+Then open the address it prints. `--scenario` picks `ready`, `fresh`,
+`disconnected` or `blocked`.
+
+The settings and status files the service and the page share are described in
+[docs/contract.md](docs/contract.md).
+
+To feed the service by hand, set `WXALERTS_OPENHOP_DEV_FEED` to a file and
+append one JSON event per line:
+
+```json
+{"alert_id": "demo1", "kind": "new", "revision": 0, "event_type": "TO.W", "mesh_text": "Tornado Warning for Example County until 6:45 PM. demo1", "issued_at": 1798560000, "expires_at": 1798561800}
+```
+
+With transmission off, the page shows what would have been sent and nothing
+goes on air. Anything sent with transmission on reaches a real, shared mesh:
+use a private channel for testing.
+
 ## License and contributing
 
 Copyright (c) 2026 WX Alerts, Inc. Licensed under the GNU Affero General
