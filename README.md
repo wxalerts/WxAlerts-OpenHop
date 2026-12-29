@@ -32,9 +32,10 @@ implemented.
 
 ## Airtime
 
-The mesh is shared. Transmission is off until you turn it on, sends are capped,
-nothing is sent late after a restart or a reconnect, and a repeater that hears
-another one send the same warning stays quiet.
+The mesh is shared. Transmission is off until you turn it on, sends are spaced
+apart, nothing is sent late after a restart or a reconnect, and a repeater that
+hears another one send the same warning stays quiet. There is no cap on how
+many warnings are sent: every new or upgraded warning goes out.
 
 ## Install
 

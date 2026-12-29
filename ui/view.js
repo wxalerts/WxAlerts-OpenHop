@@ -17,7 +17,6 @@
     sent: "Sent",
     dry_run: "Not sent: transmission is off",
     heard_on_mesh: "Not sent: another repeater already sent it",
-    rate_limited: "Not sent: hourly limit reached",
     stale: "Not sent: too old",
     too_long: "Not sent: does not fit in one message",
     rejected: "Not sent: did not pass the message checks",
@@ -97,8 +96,6 @@
       else txText = tx.channel_name ? "On to " + tx.channel_name : "On";
     }
     setText("tx-state", txText);
-    setOptional("tx-sends", Number.isInteger(tx.sends_last_hour)
-      ? tx.sends_last_hour + " of " + tx.max_sends_per_hour + " sends used this hour" : "");
     setOptional("tx-budget", tx.text_budget_bytes < 136
       ? "Companion name leaves " + tx.text_budget_bytes + " bytes; warnings need 136. Shorten the name." : "");
 

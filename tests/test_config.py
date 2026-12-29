@@ -29,7 +29,6 @@ def test_corrupt_file_is_defaults_with_an_error(tmp_path, data):
     [
         ("companion_port", 1, 65535),
         ("path_hash_mode", 0, 2),
-        ("max_sends_per_hour", 1, 30),
         ("min_seconds_between_sends", 5, 600),
         ("send_jitter_seconds", 0, 30),
         ("stale_after_seconds", 60, 1800),

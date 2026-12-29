@@ -23,7 +23,7 @@ TEST_TEXT = (
     "TEST ONLY: WxAlerts is testing mesh warning delivery. "
     "No weather emergency is being reported by this message."
 )
-MAX_WAITING = 4
+MAX_WAITING = 32
 COMPANION_WAIT_SECONDS = 1.0
 
 
@@ -245,7 +245,7 @@ class Engine:
             if len(self.waiting) >= MAX_WAITING:
                 oldest = self.waiting[0]
                 self._remove(oldest)
-                self._finish(oldest, "rate_limited", "Too many messages were waiting.")
+                self._finish(oldest, "failed", "Too many messages were waiting.")
                 position = None if position is None else max(0, position - 1)
             self.waiting.insert(len(self.waiting) if position is None else position, item)
             if self.worker is None or self.worker.done():
@@ -278,13 +278,12 @@ class Engine:
             jitter = self._rng() * self.config.send_jitter_seconds
             if jitter > 0 and not await self._pause(item, jitter):
                 return
-        while (delay := self._limiter.seconds_until_allowed()) is not None and delay > 0:
+        while (delay := self._limiter.seconds_until_allowed()) > 0:
             if not await self._pause(item, delay):
                 return
         # A reconnect or a channel still being set up is worth a short wait, not a lost warning.
         while (
-            delay is not None
-            and self.config.transmit_enabled
+            self.config.transmit_enabled
             and not self._hard_block()
             and not self._ready()
             and not self._is_stale(item)
@@ -292,9 +291,7 @@ class Engine:
             if not await self._pause(item, COMPANION_WAIT_SECONDS):
                 return
         self._remove(item)
-        if delay is None:
-            self._finish(item, "rate_limited", "The hourly send limit was reached.")
-        elif not self.config.transmit_enabled or self._hard_block():
+        if not self.config.transmit_enabled or self._hard_block():
             reason = self._hard_block() if self.config.transmit_enabled else None
             self._finish(item, "transmit_off", reason or "Transmission was turned off.")
         elif self._is_stale(item):

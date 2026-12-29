@@ -7,7 +7,7 @@ from wxalerts_openhop.limiter import SendLimiter
 
 
 def test_min_interval(clock):
-    limiter = SendLimiter(5, 30, clock)
+    limiter = SendLimiter(30, clock)
     assert limiter.seconds_until_allowed() == 0
     limiter.record()
     assert limiter.seconds_until_allowed() == 30
@@ -17,22 +17,15 @@ def test_min_interval(clock):
     assert limiter.seconds_until_allowed() == 0
 
 
-def test_hourly_window_slides_and_reconfigure_keeps_history(clock):
-    limiter = SendLimiter(2, 5, clock)
+def test_there_is_no_cap_on_the_number_of_sends(clock):
+    limiter = SendLimiter(5, clock)
+    for _ in range(100):
+        limiter.record()
+        clock.now += 5
+        assert limiter.seconds_until_allowed() == 0
     limiter.record()
-    clock.now += 100
-    limiter.record()
-    clock.now += 100
-    assert limiter.seconds_until_allowed() is None
-    limiter.reconfigure(3, 5)
-    assert limiter.seconds_until_allowed() == 0
-    assert limiter.count_last_hour() == 2
-    limiter.reconfigure(2, 5)
-    clock.now += 3399.9
-    assert limiter.seconds_until_allowed() is None
-    clock.now += 0.1
-    assert limiter.seconds_until_allowed() == 0
-    assert limiter.count_last_hour() == 1
+    limiter.reconfigure(60)
+    assert limiter.seconds_until_allowed() == 60
 
 
 def test_ledger_persists_and_prunes(tmp_path, clock):
@@ -97,9 +90,9 @@ def test_sends_survive_a_restart(tmp_path, clock):
     clock.now += 100
     again = SentLedger(path, clock)
     assert again.send_ages() == [700, 100]
-    limiter = SendLimiter(2, 30, clock)
+    limiter = SendLimiter(130, clock)
     limiter.seed(again.send_ages())
-    assert limiter.count_last_hour() == 2 and limiter.seconds_until_allowed() is None
+    assert limiter.seconds_until_allowed() == 30
     clock.now += 2900
     assert SentLedger(path, clock).send_ages() == [3000]
     assert limiter.seconds_until_allowed() == 0

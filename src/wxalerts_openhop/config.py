@@ -22,7 +22,6 @@ class Config:
     channel_name: str | None = None
     path_hash_mode: int | None = None
     event_types: tuple[str, ...] = DEFAULT_EVENT_TYPES
-    max_sends_per_hour: int = 12
     min_seconds_between_sends: int = 30
     send_jitter_seconds: int = 8
     stale_after_seconds: int = 300
@@ -96,7 +95,6 @@ LABELS = {
     "channel_name": "Channel",
     "path_hash_mode": "Path hash mode",
     "event_types": "Warning types",
-    "max_sends_per_hour": "Sends per hour",
     "min_seconds_between_sends": "Seconds between sends",
     "send_jitter_seconds": "Wait before sending",
     "stale_after_seconds": "Drop warnings older than",
@@ -112,7 +110,6 @@ _KEYS: dict[str, tuple[str, Callable[[object], object]]] = {
     "channel_name": ("channel_name", _channel),
     "path_hash_mode": ("path_hash_mode", _path_hash_mode),
     "event_types": ("event_types", _event_types),
-    "max_sends_per_hour": ("max_sends_per_hour", _integer(1, 30)),
     "min_seconds_between_sends": ("min_seconds_between_sends", _integer(5, 600)),
     "send_jitter_seconds": ("send_jitter_seconds", _integer(0, 30)),
     "stale_after_seconds": ("stale_after_seconds", _integer(60, 1800)),

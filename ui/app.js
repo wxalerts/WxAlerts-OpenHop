@@ -16,14 +16,13 @@
     channel_name: null,
     path_hash_mode: null,
     event_types: CODES,
-    max_sends_per_hour: 12,
     min_seconds_between_sends: 30,
     send_jitter_seconds: 8,
     stale_after_seconds: 300,
     log_level: "INFO",
     test_request: null
   };
-  const NUMBERS = ["max_sends_per_hour", "min_seconds_between_sends", "send_jitter_seconds", "stale_after_seconds"];
+  const NUMBERS = ["min_seconds_between_sends", "send_jitter_seconds", "stale_after_seconds"];
   const FIELDS = ["channel", ...NUMBERS];
   let saved = null;       // settings object as last loaded or saved
   let storedPort = null;  // companion_port as stored, null if never saved

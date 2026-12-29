@@ -163,7 +163,7 @@ async def test_failed_send_is_not_retried(tmp_path, clock):
     rig.engine.handle(rig.event())
     await rig.settle()
     assert rig.outcomes() == [("a1", "failed")]
-    assert len(rig.sender.sent) == 1 and rig.limiter.count_last_hour() == 1
+    assert len(rig.sender.sent) == 1 and len(rig.ledger.send_ages()) == 1
 
 
 async def test_test_request_is_handled_once(tmp_path, clock):

@@ -36,10 +36,8 @@ class App:
         self.feed = make_feed(environ)
         self.status = StatusRecorder(data_dir / "runtime.json", time.time)
         self.status.snapshot = self.snapshot
-        # Monotonic, so a wall clock jump cannot open the send limits.
-        self.limiter = SendLimiter(
-            config.max_sends_per_hour, config.min_seconds_between_sends, time.monotonic
-        )
+        # Monotonic, so a wall clock jump cannot shorten the spacing.
+        self.limiter = SendLimiter(config.min_seconds_between_sends, time.monotonic)
         ledger = SentLedger(data_dir / "state.json", time.time)
         self.limiter.seed(ledger.send_ages())
         self.client = self._make_client(config)
@@ -108,8 +106,6 @@ class App:
                 "channel_name": config.channel_name,
                 "channel_index": engine.channel_index,
                 "text_budget_bytes": MESH_TEXT_MAX_BYTES if name is None else text_budget(name),
-                "sends_last_hour": self.limiter.count_last_hour(),
-                "max_sends_per_hour": config.max_sends_per_hour,
             },
             "config_errors": engine.errors,
         }
@@ -123,7 +119,7 @@ class App:
         old = self.engine.config
         self._apply_log_level(config, errors)
         log.info("Settings changed")
-        self.limiter.reconfigure(config.max_sends_per_hour, config.min_seconds_between_sends)
+        self.limiter.reconfigure(config.min_seconds_between_sends)
         moved = (config.companion_host, config.companion_port) != (
             old.companion_host,
             old.companion_port,

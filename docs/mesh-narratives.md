@@ -66,7 +66,7 @@ A new or upgraded message is not sent when it:
 
 Control characters and line breaks are refused when the event is read. A
 refused message appears in the page's recent activity with the reason. Nothing
-is trimmed or reworded to make it pass, and the transmission limits and
+is trimmed or reworded to make it pass, and the spacing between sends and
 duplicate suppression apply unchanged to everything that does pass.
 
 ## Illustrative examples

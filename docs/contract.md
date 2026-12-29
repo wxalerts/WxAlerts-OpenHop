@@ -38,7 +38,6 @@ When the service connects, and whenever the settings change, it applies
 | `transmit_enabled` | boolean | `false` | Nothing is sent on the mesh while false. |
 | `channel_name` | string or null | `null` | `Public`, or `#` followed by 1 to 30 of `a-z`, `0-9` and `-`. Null means not chosen. The service finds or adds it on the companion. |
 | `event_types` | array of strings | the nine below | VTEC `phenomenon.significance` pairs to send, for example `TO.W`. |
-| `max_sends_per_hour` | integer | `12` | 1 to 30. Counts every packet, test messages included. |
 | `min_seconds_between_sends` | integer | `30` | 5 to 600. |
 | `send_jitter_seconds` | integer | `8` | 0 to 30. Random wait before a send, so another repeater's copy can be heard first. |
 | `stale_after_seconds` | integer | `300` | 60 to 1800. An alert older than this is dropped, never sent late. |
@@ -82,9 +81,7 @@ Written atomically at least every 15 seconds and on every change.
     "blocked_reason": null,
     "channel_name": null,
     "channel_index": null,
-    "text_budget_bytes": 150,
-    "sends_last_hour": 0,
-    "max_sends_per_hour": 12
+    "text_budget_bytes": 150
   },
   "config_errors": [],
   "history": [
@@ -121,7 +118,6 @@ Written atomically at least every 15 seconds and on every change.
 | `sent` | The companion accepted the message for transmission. |
 | `dry_run` | Transmission is off; this is what would have been sent. |
 | `heard_on_mesh` | Another repeater already sent the same text. |
-| `rate_limited` | The hourly cap was reached. |
 | `stale` | Too old, or already expired, when its turn came. |
 | `too_long` | The text is over 136 UTF-8 bytes, or does not fit one packet with this companion name. |
 | `rejected` | The text did not pass a relay check; `detail` says which. See [Mesh warning narratives](mesh-narratives.md). |

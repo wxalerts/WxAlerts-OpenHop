@@ -33,7 +33,6 @@ DEFAULTS = {
     "channel_name": None,
     "path_hash_mode": None,
     "event_types": ["TO.W", "SV.W", "FF.W", "EW.W", "HU.W", "BZ.W", "IS.W", "SQ.W", "TS.W"],
-    "max_sends_per_hour": 12,
     "min_seconds_between_sends": 30,
     "send_jitter_seconds": 8,
     "stale_after_seconds": 300,
@@ -115,7 +114,7 @@ def seed_history():
             "FF.W",
             "NWS Flash Flood Warning until 9:30 PM CDT for parts of Reno County, KS. Move to "
             "higher ground. Never drive through floodwater.",
-            "rate_limited",
+            "sent",
         ),
         (
             "new",
@@ -260,8 +259,6 @@ def runtime():
             "channel_name": name,
             "channel_index": names.index(name) if name in names else None,
             "text_budget_bytes": 128 if scenario == "blocked" else 150,
-            "sends_last_hour": 0 if scenario in ("setup", "fresh") else 3,
-            "max_sends_per_hour": settings.get("max_sends_per_hour", 12),
         },
         "config_errors": ["stale_after_seconds is out of range; using 300."]
         if scenario == "blocked"

@@ -5,7 +5,6 @@
   "channel_name": null,
   "path_hash_mode": null,
   "event_types": ["TO.W", "SV.W", "FF.W", "EW.W", "HU.W", "BZ.W", "IS.W", "SQ.W", "TS.W"],
-  "max_sends_per_hour": 12,
   "min_seconds_between_sends": 30,
   "send_jitter_seconds": 8,
   "stale_after_seconds": 300,

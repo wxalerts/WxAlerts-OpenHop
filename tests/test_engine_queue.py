@@ -27,15 +27,13 @@ async def test_older_revision_does_not_replace_newer(tmp_path, clock):
     assert rig.sender.sent == [(1, "NWS warning a1 r2.")]
 
 
-async def test_overflow_drops_the_oldest(tmp_path, clock):
-    rig = Rig(tmp_path, clock)
-    rig.held = True
-    for number in range(5):
+async def test_a_burst_of_warnings_is_all_sent(tmp_path, clock):
+    rig = Rig(tmp_path, clock, send_jitter_seconds=0, min_seconds_between_sends=5)
+    for number in range(20):
         rig.engine.handle(rig.event(f"a{number}"))
-        await rig.settle()
-    assert rig.outcomes() == [("a0", "rate_limited")]
-    await rig.finish()
-    assert [text for _, text in rig.sender.sent] == [f"NWS warning a{n} r0." for n in range(1, 5)]
+    await rig.settle()
+    assert [text for _, text in rig.sender.sent] == [f"NWS warning a{n} r0." for n in range(20)]
+    assert all(outcome == "sent" for _, outcome in rig.outcomes())
 
 
 async def test_min_interval_is_waited_for(tmp_path, clock):
@@ -46,15 +44,6 @@ async def test_min_interval_is_waited_for(tmp_path, clock):
     await rig.settle()
     assert len(rig.sender.sent) == 2
     assert clock.now - start == 30
-
-
-async def test_hourly_cap_does_not_wait_for_the_window(tmp_path, clock):
-    rig = Rig(tmp_path, clock, max_sends_per_hour=1, send_jitter_seconds=0)
-    rig.engine.handle(rig.event("a1"))
-    rig.engine.handle(rig.event("a2"))
-    await rig.settle()
-    assert rig.outcomes() == [("a1", "sent"), ("a2", "rate_limited")]
-    assert rig.sleeps == []
 
 
 async def test_turning_transmission_off_drops_waiting(tmp_path, clock):
@@ -130,4 +119,4 @@ async def test_a_send_is_dropped_as_stale_if_the_companion_stays_away(tmp_path, 
     for _ in range(40):
         await rig.settle()
     assert rig.sender.sent == [] and rig.outcomes() == [("a1", "stale")]
-    assert rig.limiter.count_last_hour() == 0
+    assert rig.ledger.send_ages() == []

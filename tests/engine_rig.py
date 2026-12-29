@@ -35,9 +35,7 @@ class Rig:
         self.release = asyncio.Event()
         values = {"transmit_enabled": True, "channel_name": "#alerts", **settings}
         self.config = Config(**values)
-        self.limiter = SendLimiter(
-            self.config.max_sends_per_hour, self.config.min_seconds_between_sends, clock
-        )
+        self.limiter = SendLimiter(self.config.min_seconds_between_sends, clock)
         self.status = StatusRecorder(tmp_path / "runtime.json", clock)
         self.ledger = SentLedger(tmp_path / "state.json", clock)
         self.engine = Engine(

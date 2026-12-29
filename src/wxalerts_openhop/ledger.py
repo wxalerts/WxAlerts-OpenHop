@@ -87,7 +87,7 @@ class SentLedger:
         return self._save()
 
     def record_send(self) -> None:
-        """Remember a send so a restart does not reopen the hourly limit."""
+        """Remember a send so a restart keeps the spacing between sends."""
         self._sends.append(self._clock())
         self._prune()
         self._save()

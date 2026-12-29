@@ -79,8 +79,6 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
             "channel_name": "Public",
             "channel_index": 0,
             "text_budget_bytes": 150,
-            "sends_last_hour": 0,
-            "max_sends_per_hour": 12,
         }
         assert SECRET.decode() not in runtime.read_text()
 
