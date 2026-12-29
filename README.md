@@ -1,118 +1,154 @@
 # WxAlerts for openHop
 
-An [openHop Repeater](https://docs.openhop.dev) plugin that sends new
-life-threatening National Weather Service warnings for your repeater's area to
-a MeshCore channel, from your [WxAlerts](https://wxalerts.org) account.
+**Life-threatening weather warnings, delivered to your mesh.**
 
-**Status: in development. There is no release to install yet.**
+When severe weather threatens your community, not everyone has a reliable
+cellular signal or internet connection. A working MeshCore network can help
+keep weather information within reach.
 
-## What it will do
+[WxAlerts](https://wxalerts.org) for [openHop](https://docs.openhop.dev) is being
+built to bring official National Weather Service warnings to MeshCore networks.
+A connected openHop Repeater will relay short, actionable warnings to a channel
+your community already uses. People on the selected channel within reach of the mesh can read those
+messages on a MeshCore device without needing a mobile data connection of
+their own.
 
-- Sign in to a WxAlerts account (Personal or Family, one repeater per account).
-- Set itself up: one button on its page in the Repeater dashboard adds its
-  own companion. You are never asked for a host or a port.
-- Let you pick the area, the channel (`Public` or a hashtag channel such as
-  `#weather`) and the warning types on that page.
-- Send one short text message per warning, and one more each time it is
-  upgraded, for example when a tornado becomes observed or a warning becomes a
-  Particularly Dangerous Situation. Cancellations and expirations are not
-  sent. No reposts, no forecasts, no replies to commands.
+> [!IMPORTANT]
+> **Currently in development.** The dashboard, companion setup and test
+> messaging are implemented. WxAlerts account sign-in, area selection and the
+> live weather feed are not available yet. There is no public release to
+> install, and the plugin should not be relied on for live weather warnings.
 
-## What a warning looks like
+## What a warning will look like
 
-Each message identifies the official warning, the affected area, when the
-warning ends, and a practical action to stay safe. It is written for someone
-who may not have cellular or internet access. For a simulated example:
+Plain language, with no link you have to open to find out what to do. Just the
+warning, the affected area, when it ends, and a clear action to stay safe.
+
+**Illustrative example — not an active warning:**
 
 > NWS Tornado Warning: parts of Sedgwick County, KS until 6:45 PM CDT. Shelter now in a sturdy building's lowest-floor interior room.
 
-See the [public safety narrative standard](docs/mesh-narratives.md) for the
-editorial contract and byte budget. The production WxAlerts feed is not yet
-implemented.
+Every message is designed to fit into a single mesh transmission and make
+sense on its own, including when a recipient has no access to the original
+warning. Significant upgrades, such as an observed tornado or a Particularly
+Dangerous Situation designation, will be relayed as updated warnings.
 
-## Airtime
+## Which warnings will be supported?
 
-The mesh is shared. Transmission is off until you turn it on, sends are spaced
-apart, nothing is sent late after a restart or a reconnect, and a repeater that
-hears another one send the same warning stays quiet. There is no cap on how
-many warnings are sent: every new or upgraded warning goes out.
+The plugin is focused on urgent warnings, rather than routine weather updates
+or forecasts.
 
-## Install
+- Tornado Warning
+- Severe Thunderstorm Warning
+- Flash Flood Warning
+- Extreme Wind Warning
+- Hurricane Warning
+- Blizzard Warning
+- Ice Storm Warning
+- Snow Squall Warning
+- Tsunami Warning
 
-The plugin is distributed from this repository's releases as a Python wheel and
-installed through the Repeater's Plugins page. It is not listed in the openHop
-plugin catalogue. After installing, open the WxAlerts page and press **Set up**.
+Operators can select the warning types they want to relay. Once the live feed
+is available, the plugin will relay new warnings and significant upgrades,
+not cancellations, expirations, forecasts or routine updates.
 
-## What it changes on your Repeater
+## Designed for mesh operators
 
-Set up adds one companion identity named `wxalerts`, bound to `127.0.0.1`.
-The service adds the channel you choose to that companion and nothing else.
-It holds no Repeater credential. **Remove**, under Advanced on the page, turns
-transmission off and deletes the companion; then uninstall on the Plugins page.
+Manage WxAlerts directly from the openHop Repeater dashboard. There's no
+separate configuration file to edit for normal operation.
 
-Official NWS warnings are authoritative. This plugin relays them and is not a
-substitute for a NOAA Weather Radio or Wireless Emergency Alerts.
+- **At-a-glance status:** See whether the weather feed, repeater companion and
+  selected channel are ready to deliver live warnings.
+- **Your channel, your choice:** Select the Public channel or a hashtag
+  channel such as `#weather`.
+- **Message previews:** Explore examples of the supported warning types
+  without sending anything over the air.
+- **Test transmission:** Send a clearly identified test message after
+  confirming your destination.
+- **Recent activity:** See what the plugin attempted to send, which messages
+  were skipped and why. A message accepted by the companion is not a
+  guarantee that anyone on the mesh received it.
 
-## Development
+The dashboard supports light and dark themes and works on smaller screens.
 
-The service has no runtime dependencies. Python 3.10 or newer.
+## Respecting your mesh
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'
-.venv/bin/ruff check .
-.venv/bin/pytest
-.venv/bin/python -m build --wheel
-.venv/bin/python tests/check_wheel.py dist/*.whl
-```
+Mesh airtime is shared by everyone. WxAlerts is designed to get important
+warnings out without flooding the network.
 
-Work on the dashboard page without a Repeater:
+- Transmission starts off and stays off until the operator enables it.
+- Messages are spaced apart, with an optional short random delay to give
+  nearby repeaters a chance to relay a warning first.
+- If the companion hears the same warning on the selected channel, the
+  plugin can skip its duplicate.
+- Old or expired warnings are not sent. Warnings are not repeatedly
+  rebroadcast just because they are still active.
 
-```sh
-python3 tools/ui_dev_server.py
-```
+There is no fixed hourly warning quota. Transmission remains subject to
+channel availability, message checks, freshness and the mesh's shared airtime.
 
-Then open the address it prints. `--scenario` picks `setup`, `ready`,
-`fresh`, `disconnected` or `blocked`.
+## Getting started
 
-The dashboard shows live-warning readiness independently of the relay switch.
-The message preview uses illustrative text only; selecting a sample never
-transmits it. The actual test transmission still requires a separate
-confirmation and a prepared, enabled channel.
+Public installation will be available through this project's
+[GitHub releases](https://github.com/wxalerts/WxAlerts-OpenHop/releases). The
+plugin is not currently listed in the openHop plugin catalogue.
 
-Run the local dashboard checks (Node.js 22 or newer):
+Once an installable release is available, follow these steps to set up and
+test the relay:
 
-```sh
-node --test tests/dashboard_unit.cjs
-npm install --no-save --no-package-lock playwright@1.62.1
-npx playwright install chromium
-node --test tests/dashboard_browser.cjs
-```
+1. Download the plugin package from the releases page and install it through
+   the openHop Repeater's **Plugins** page.
+2. Open **WxAlerts** and select **Set up**. The plugin creates its own
+   companion identity; you don't need to enter a host or port.
+3. Select your destination channel and the warning types to relay.
+4. Enable **Relay weather warnings** and save your settings. If testing,
+   use a dedicated test channel and let your mesh community know.
+5. Check the dashboard status and, if desired, confirm a test transmission.
 
-The browser checks use the offline developer server, not a repeater or radio.
-CI also runs them and publishes desktop and mobile preview screenshots.
+Connecting a Personal or Family WxAlerts account and selecting the area to
+monitor are planned for the live-feed integration, with one repeater per
+account. Until then, the dashboard can be used for testing, but an enabled
+relay does **not** mean live weather warnings are being received.
 
-The settings and status files the service and the page share are described in
-[docs/contract.md](docs/contract.md).
+When live delivery becomes available, the repeater will need a working
+connection to the WxAlerts service. MeshCore radio coverage and equipment
+availability also affect whether the messages reach recipients.
 
-To feed the service by hand, set `WXALERTS_OPENHOP_DEV_FEED` to a file and
-append one JSON event per line:
+### Removing WxAlerts
 
-```json
-{"alert_id": "demo1", "kind": "new", "revision": 0, "event_type": "TO.W", "mesh_text": "DEMO ONLY: Tornado Warning for Example County, KS until 10:30 AM CST. In a real warning, shelter in a sturdy building.", "issued_at": 1798560000, "expires_at": 1798561800}
-```
+Open **Advanced transmission settings** in the WxAlerts dashboard and choose
+the option to remove the companion. This turns transmission off and removes
+the WxAlerts companion identity. You can then uninstall the plugin from the
+Repeater's Plugins page.
 
-The text must start with `DEMO ONLY: ` or `TEST ONLY: `, or the line is
-skipped. The example uses invented warning details and a fixed historical
-timestamp; use current test timestamps only for a dry run. Keep transmission off when
-injecting simulated warnings. The operator-requested test message is clearly
-marked as a test; use a private channel for on-air testing.
+## An additional layer of weather awareness
 
-## License and contributing
+WxAlerts is intended to supplement, not replace, existing emergency warning
+systems. The National Weather Service remains the official warning authority.
+Mesh delivery is best-effort and should never be your only way of receiving
+life-threatening weather warnings.
 
-Copyright (c) 2026 WX Alerts, Inc. Licensed under the GNU Affero General
-Public License, version 3. See [LICENSE](LICENSE). Issues and pull requests
-are welcome; contributions are accepted under the same license.
+Keep other warning sources available, including NOAA Weather Radio, Wireless
+Emergency Alerts and official local emergency information.
+
+## Follow the project
+
+- Visit [WxAlerts.org](https://wxalerts.org) to learn more about WxAlerts.
+- Follow [GitHub releases](https://github.com/wxalerts/WxAlerts-OpenHop/releases)
+  for installable versions.
+- Share feedback or report problems through
+  [GitHub issues](https://github.com/wxalerts/WxAlerts-OpenHop/issues).
+
+## For developers and contributors
+
+Want to help improve the plugin? See the
+[development guide](docs/development.md), the
+[mesh warning narrative standard](docs/mesh-narratives.md) and the
+[settings and status contract](docs/contract.md).
+
+Copyright (c) 2026 WX Alerts, Inc. This project is licensed under the GNU
+Affero General Public License, version 3. See [LICENSE](LICENSE). Issues and
+pull requests are welcome; contributions are accepted under the same license.
 
 Use of the WxAlerts service through this plugin is subject to the
 [WxAlerts Terms of Service](https://wxalerts.org/terms).
