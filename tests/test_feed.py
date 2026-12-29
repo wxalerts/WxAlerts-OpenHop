@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 
-from wxalerts_openhop.feed import DevFileFeed, NullFeed, make_feed
+from wxalerts_openhop.feed import DevFileFeed, make_feed
+from wxalerts_openhop.link import alerts_topic
+from wxalerts_openhop.livefeed import LiveFeed, event_from_alert
 
 
 def line(alert_id, kind="new", text="DEMO ONLY: Tornado Warning for Example County."):
@@ -25,10 +27,10 @@ def append(path, text):
 
 
 def test_make_feed():
-    assert isinstance(make_feed({}), NullFeed)
-    assert isinstance(make_feed({"WXALERTS_OPENHOP_DEV_FEED": ""}), NullFeed)
+    assert isinstance(make_feed({}), LiveFeed)
+    assert isinstance(make_feed({"WXALERTS_OPENHOP_DEV_FEED": ""}), LiveFeed)
     assert isinstance(make_feed({"WXALERTS_OPENHOP_DEV_FEED": "/x"}), DevFileFeed)
-    assert make_feed({}).source == "none"
+    assert make_feed({}).source == "live"
     assert make_feed({"WXALERTS_OPENHOP_DEV_FEED": "/x"}).source == "developer"
 
 
@@ -65,3 +67,42 @@ def test_dev_feed_only_passes_text_marked_as_a_test(tmp_path):
     append(path, line("gone", kind="cancel", text="") + "\n")
     append(path, line("marked") + "\n")
     assert [e.alert_id for e in feed.poll()] == ["test", "gone", "marked"]
+
+
+def alert(**changes):
+    body = {
+        "v": 2,
+        "id": "52HcPf5Z",
+        "status": "active",
+        "phenomena": "TO",
+        "significance": "W",
+        "issued_at": "2026-06-01T23:00:00Z",
+        "published_at": "2026-06-01T23:20:00Z",
+        "ends": "2026-06-01T23:45:00Z",
+        "expires": None,
+        "mesh": {"text": "NWS Tornado Warning. Take shelter now.", "level": 0},
+    }
+    return json.dumps(body | changes).encode()
+
+
+def test_a_warning_message_becomes_an_event():
+    event = event_from_alert(alert())
+    assert (event.alert_id, event.kind, event.event_type) == ("52HcPf5Z", "new", "TO.W")
+    assert event.expires_at - event.issued_at == 45 * 60
+
+
+def test_a_raised_threat_is_dated_when_it_was_published():
+    event = event_from_alert(alert(mesh={"text": "NWS TORNADO EMERGENCY.", "level": 5}))
+    assert (event.revision, event.expires_at - event.issued_at) == (5, 25 * 60)
+
+
+def test_an_ended_warning_cancels_and_one_without_text_is_ignored():
+    assert event_from_alert(alert(status="cancelled", mesh=None)).kind == "cancel"
+    assert event_from_alert(alert(mesh=None)) is None
+
+
+def test_the_alert_topic_is_named_by_account_key_or_id():
+    assert alerts_topic({"v2_key": "k7m2xq9dwp4n", "v2_user_id": 5}) == "V2/k7m2xq9dwp4n/NWS/#"
+    assert alerts_topic({"v2_user_id": 5}) == "V2/5/NWS/#"
+    assert alerts_topic({"v2_key": "a/#"}) is None
+    assert alerts_topic({}) is None

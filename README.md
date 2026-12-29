@@ -15,8 +15,8 @@ their own.
 
 > [!IMPORTANT]
 > **Currently in development.** The dashboard, companion setup, account
-> sign-in and test messaging are implemented. Area selection and the live
-> weather feed are not available yet. There is no public release to
+> sign-in, test messaging and the live weather feed are implemented. Warnings
+> follow the saved places on your WxAlerts account. There is no public release to
 > install, and the plugin should not be relied on for live weather warnings.
 
 ## What a warning will look like

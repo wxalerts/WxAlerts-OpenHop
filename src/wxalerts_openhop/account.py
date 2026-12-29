@@ -349,6 +349,7 @@ class Account:
             return
         reason = standing.get("deactivated_reason")
         if standing.get("active") is True:
+            self._follow_topics(standing)
             self._set("signed_in")
         elif reason == "revoked":
             # Never signs itself back up: the person removed it on purpose.
@@ -360,6 +361,18 @@ class Account:
             self._set("paused", PLAN_REQUIRED, "plan_required")
         else:
             self._set(self.state, NOT_CHECKED)
+
+    def _follow_topics(self, standing: dict) -> None:
+        """The account's topic name can change. The password does not come with it."""
+        broker = self._data["broker"]
+        changed = {
+            key: standing[key]
+            for key in ("v2_key", "v2_user_id")
+            if standing.get(key) is not None and standing[key] != broker.get(key)
+        }
+        if changed:
+            self._data["broker"] = broker | changed
+            self._save()
 
     async def _leave(self) -> bool:
         """Free the account's place. False when it may still be listed there."""

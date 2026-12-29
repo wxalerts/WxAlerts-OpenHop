@@ -83,8 +83,8 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
         }
         assert data["feed"] == {
             "state": "not_configured",
-            "source": "none",
-            "detail": "Live warnings are not available in this version.",
+            "source": "live",
+            "detail": "Sign in to receive warnings.",
         }
         assert data["transmit"] == {
             "enabled": False,
