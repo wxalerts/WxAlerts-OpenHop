@@ -9,6 +9,7 @@ a MeshCore channel, from your [WxAlerts](https://wxalerts.org) account.
 ## What it will do
 
 - Sign in to a WxAlerts account (Personal or Family, one repeater per account).
+  This works; the live warning feed does not exist yet.
 - Set itself up: one button on its page in the Repeater dashboard adds its
   own companion. You are never asked for a host or a port.
 - Let you pick the area, the channel (`Public` or a hashtag channel such as
@@ -47,8 +48,14 @@ plugin catalogue. After installing, open the WxAlerts page and press **Set up**.
 
 Set up adds one companion identity named `wxalerts`, bound to `127.0.0.1`.
 The service adds the channel you choose to that companion and nothing else.
-It holds no Repeater credential. **Remove**, under Advanced on the page, turns
-transmission off and deletes the companion; then uninstall on the Plugins page.
+It holds no Repeater credential. **Remove companion**, under Advanced on the
+page, turns transmission off, signs out of WxAlerts and deletes the companion;
+then uninstall on the Plugins page.
+
+Signing in opens wxalerts.org in your browser. The plugin never sees your
+password. It keeps its own sign-in in its data directory and connects only to
+`auth.wxalerts.org` and `api.wxalerts.org`. **Sign out** removes the Repeater
+from your account.
 
 Official NWS warnings are authoritative. This plugin relays them and is not a
 substitute for a NOAA Weather Radio or Wireless Emergency Alerts.

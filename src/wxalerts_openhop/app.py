@@ -9,6 +9,7 @@ import time
 from collections.abc import Mapping
 from pathlib import Path
 
+from .account import Account
 from .companion import CompanionClient
 from .config import Config, load_config
 from .engine import Engine
@@ -17,6 +18,7 @@ from .ledger import HeardCache, SentLedger
 from .limiter import SendLimiter
 from .status import StatusRecorder
 from .text import MESH_TEXT_MAX_BYTES, text_budget
+from .wxapi import WxApi
 
 log = logging.getLogger(__name__)
 
@@ -25,7 +27,11 @@ POLL_SECONDS = 2.0
 
 class App:
     def __init__(
-        self, data_dir: Path, environ: Mapping[str, str], poll_seconds: float = POLL_SECONDS
+        self,
+        data_dir: Path,
+        environ: Mapping[str, str],
+        poll_seconds: float = POLL_SECONDS,
+        api: WxApi | None = None,
     ):
         data_dir.mkdir(parents=True, exist_ok=True)
         self._config_path = data_dir / "config.json"
@@ -36,6 +42,7 @@ class App:
         self.feed = make_feed(environ)
         self.status = StatusRecorder(data_dir / "runtime.json", time.time)
         self.status.snapshot = self.snapshot
+        self.account = Account(data_dir / "account.json", api or WxApi(), self.status.request_write)
         # Monotonic, so a wall clock jump cannot shorten the spacing.
         self.limiter = SendLimiter(config.min_seconds_between_sends, time.monotonic)
         ledger = SentLedger(data_dir / "state.json", time.time)
@@ -99,6 +106,7 @@ class App:
                 "last_error": client.last_error,
                 "channels": [{"index": i, "name": n} for i, n in client.channels],
             },
+            "account": self.account.snapshot(),
             "feed": {
                 "source": self.feed.source,
                 "state": self.feed.state,
@@ -137,10 +145,11 @@ class App:
             self.client = self._make_client(config)
             self.engine.sender = self.client
             self._client_task = asyncio.create_task(self.client.run())
-        self._handle_test_request(config)
+        self._handle_requests(config)
         self.status.request_write()
 
-    def _handle_test_request(self, config: Config) -> None:
+    def _handle_requests(self, config: Config) -> None:
+        self.account.submit(config.account_request)
         if config.test_request_id is not None:
             self.engine.request_test(config.test_request_id)
 
@@ -149,10 +158,11 @@ class App:
         tasks = [
             asyncio.create_task(self.feed.run(self.engine.handle)),
             asyncio.create_task(self.status.run()),
+            asyncio.create_task(self.account.run()),
         ]
         stopping = asyncio.create_task(stop.wait())
         try:
-            self._handle_test_request(self.engine.config)
+            self._handle_requests(self.engine.config)
             while not stop.is_set():
                 await asyncio.wait([stopping], timeout=self._poll_seconds)
                 if stop.is_set():

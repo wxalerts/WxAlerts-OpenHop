@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./styles.css">
 <script src="./view.js" defer></script>
 <script src="./setup.js" defer></script>
+<script src="./account.js" defer></script>
 <script src="./app.js" defer></script>
 </head>
 <body>
@@ -56,6 +57,18 @@
         <p id="readiness-detail">Waiting for the service's status report.</p>
       </div>
       <span class="pill" id="readiness-label">Checking</span>
+    </section>
+    <section id="account" class="card account" aria-labelledby="account-title">
+      <div class="account-copy">
+        <h2 id="account-title">WxAlerts account</h2>
+        <p id="account-state" class="state">Checking</p>
+        <p id="account-detail" class="detail" hidden></p>
+        <a id="account-link" class="account-link" target="_blank" rel="noopener" hidden></a>
+        <p id="account-progress" class="detail" role="status"></p>
+        <p id="account-error" class="error" role="alert"></p>
+      </div>
+      <button type="button" id="sign-in" class="button" hidden>Sign in</button>
+      <button type="button" id="sign-out" class="button secondary" hidden>Sign out</button>
     </section>
     <section aria-labelledby="status-title">
       <h2 id="status-title" class="visually-hidden">Warning delivery status</h2>
@@ -229,10 +242,21 @@
 <dialog id="confirm-remove" aria-labelledby="confirm-remove-text">
   <form method="dialog">
     <h2>Remove companion?</h2>
-    <p id="confirm-remove-text">Remove the WxAlerts companion from this Repeater? Warning transmission will be turned off first.</p>
+    <p id="confirm-remove-text">Remove the WxAlerts companion from this Repeater? Warning transmission will be turned off and this Repeater will be signed out of WxAlerts.</p>
     <div class="actions">
       <button class="button secondary" value="cancel" autofocus>Cancel</button>
       <button class="button secondary danger" value="remove">Remove</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-sign-out" aria-labelledby="confirm-sign-out-title">
+  <form method="dialog">
+    <h2 id="confirm-sign-out-title">Sign out of WxAlerts?</h2>
+    <p>This Repeater will be removed from your WxAlerts account.</p>
+    <div class="actions">
+      <button class="button secondary" value="cancel" autofocus>Cancel</button>
+      <button class="button secondary danger" value="sign-out">Sign out</button>
     </div>
   </form>
 </dialog>

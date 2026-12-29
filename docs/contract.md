@@ -42,6 +42,7 @@ When the service connects, and whenever the settings change, it applies
 | `send_jitter_seconds` | integer | `8` | 0 to 30. Random wait before a send, so another repeater's copy can be heard first. |
 | `stale_after_seconds` | integer | `300` | 60 to 1800. An alert older than this is dropped, never sent late. |
 | `log_level` | string | `"INFO"` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
+| `account_request` | object or null | `null` | One sign-in step, see [Account](#account). A new `id` runs it once. |
 | `test_request` | object or null | `null` | `{"id": "<string, 1 to 64 chars>"}`. A new id asks the service for one test message. |
 
 Default `event_types`: `TO.W`, `SV.W`, `FF.W`, `EW.W`, `HU.W`, `BZ.W`, `IS.W`,
@@ -51,6 +52,44 @@ hurricane, blizzard, ice storm, snow squall, tsunami warnings).
 Unknown keys are ignored by the service and preserved by the page. A key with
 a wrong type or out of range value falls back to its default and is reported
 in `config_errors`; transmission is blocked while any error is present.
+
+## Account
+
+Signing in is OAuth 2.0 with PKCE, using a public client. Every Repeater has
+its own address, so the sign-in service always returns to
+`https://wxalerts.org/openhop/return/`, which shows the operator which Repeater
+is being connected and sends the result back to the page.
+
+1. The page writes `{"id", "action": "sign_in", "return_url", "name"}`.
+   `return_url` is the page's own address and `name` is the Repeater's node name.
+2. The service creates the PKCE verifier and the state, and reports
+   `account.authorize_url`. The page opens it.
+3. The browser comes back with `code` and `state` in the URL fragment. The page
+   clears them from the address bar and writes
+   `{"id", "action": "finish", "code", "state"}` (no `code` if the sign-in was
+   refused or cancelled).
+4. The service checks the state, exchanges the code, registers this Repeater on
+   the account and stores the login it gets.
+
+`{"id", "action": "sign_out"}` removes this Repeater from the account, revokes
+the sign-in and deletes it here. Remove companion does the same.
+
+The verifier, the tokens and the feed login stay in `account.json` in the data
+directory, readable only by the service's user. They are never in
+`config.json`, `runtime.json` or the log. A code in `config.json` works once,
+for a few minutes, and only with the verifier.
+
+At start and every six hours the service reports to the account and reads back
+its standing. A Repeater removed on wxalerts.org signs out and never signs
+itself back in. One the plan no longer covers is paused and resumes by itself.
+
+| `account` key | Meaning |
+| --- | --- |
+| `state` | `signed_out`, `signing_in`, `signed_in` or `paused`. |
+| `code` | null, `plan_required`, `instance_limit` or `still_listed` (signed out here, but the account may still list this Repeater). |
+| `detail` | Empty, or one sentence for the operator. |
+| `request_id` | The last `account_request.id` that finished. |
+| `authorize_url` | Where to sign in, while a sign-in is waiting. |
 
 ## Alert narrative contract
 
@@ -65,7 +104,7 @@ Written atomically at least every 15 seconds and on every change.
 
 ```json
 {
-  "version": "0.1.1",
+  "version": "0.2.0",
   "updated_at": 1798560000.0,
   "companion": {
     "state": "connected",
@@ -75,7 +114,8 @@ Written atomically at least every 15 seconds and on every change.
     "last_error": null,
     "channels": [{"index": 0, "name": "Public"}]
   },
-  "feed": {"source": "none", "state": "not_configured", "detail": "Account sign-in is not available in this version."},
+  "account": {"state": "signed_out", "code": null, "detail": "", "request_id": null, "authorize_url": null},
+  "feed": {"source": "none", "state": "not_configured", "detail": "Live warnings are not available in this version."},
   "transmit": {
     "enabled": false,
     "warning_types_enabled": 9,

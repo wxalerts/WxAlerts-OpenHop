@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from check_wheel import check_wheel
+from check_wheel import UI_FILES, check_wheel
 
 import wxalerts_openhop
 from wxalerts_openhop.config import Config, load_config
@@ -44,6 +44,7 @@ def test_data_files():
             "ui/index.html",
             "ui/view.js",
             "ui/setup.js",
+            "ui/account.js",
             "ui/app.js",
             "ui/styles.css",
             "ui/logo.webp",
@@ -62,10 +63,7 @@ def build_fake_wheel(path: Path, version="0.1.0", extra=()):
     info = "wxalerts_openhop-0.1.0.dist-info/"
     with zipfile.ZipFile(path, "w") as wheel:
         wheel.writestr(base + "openhop-plugin.json", json.dumps({"version": version}))
-        ui = [
-            f"ui/{name}"
-            for name in ("index.html", "view.js", "setup.js", "app.js", "styles.css", "logo.webp")
-        ]
+        ui = [f"ui/{name}" for name in UI_FILES]
         for name in ("config.default.json", *ui):
             wheel.writestr(base + name, "")
         wheel.writestr(info + "METADATA", "Name: wxalerts-openhop\nVersion: 0.1.0\n")

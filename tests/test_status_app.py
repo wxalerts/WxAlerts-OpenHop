@@ -59,6 +59,7 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
             "version",
             "updated_at",
             "companion",
+            "account",
             "feed",
             "transmit",
             "config_errors",
@@ -72,10 +73,17 @@ async def test_app_writes_contract_shape_and_applies_changes(tmp_path):
             "last_error": None,
             "channels": [{"index": 0, "name": "Public"}, {"index": 2, "name": "Alerts"}],
         }
+        assert data["account"] == {
+            "state": "signed_out",
+            "code": None,
+            "detail": "",
+            "request_id": None,
+            "authorize_url": None,
+        }
         assert data["feed"] == {
             "state": "not_configured",
             "source": "none",
-            "detail": "Account sign-in is not available in this version.",
+            "detail": "Live warnings are not available in this version.",
         }
         assert data["transmit"] == {
             "enabled": False,
