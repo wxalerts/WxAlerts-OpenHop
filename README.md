@@ -128,7 +128,7 @@ systems. The National Weather Service remains the official warning authority.
 Mesh delivery is best-effort and should never be your only way of receiving
 life-threatening weather warnings.
 
-Keep other warning sources available, including NOAA Weather Radio, Wireless
+Keep other warning sources available, including the WxAlerts mobile app,  NOAA Weather Radio, Wireless
 Emergency Alerts and official local emergency information.
 
 ## Follow the project
