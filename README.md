@@ -11,8 +11,10 @@ a MeshCore channel, from your [WxAlerts](https://wxalerts.org) account.
 - Sign in to a WxAlerts account (Personal or Family, one repeater per account).
 - Let you pick the area, the channel and the warning types on its own page in
   the Repeater dashboard.
-- Send one short text message per warning, and one more if the warning is
-  upgraded. No reposts, no forecasts, no replies to commands.
+- Send one short text message per warning, and one more each time it is
+  upgraded, for example when a tornado becomes observed or a warning becomes a
+  Particularly Dangerous Situation. Cancellations and expirations are not
+  sent. No reposts, no forecasts, no replies to commands.
 
 ## Airtime
 
@@ -28,3 +30,9 @@ plugin catalogue.
 
 Official NWS warnings are authoritative. This plugin relays them and is not a
 substitute for a NOAA Weather Radio or Wireless Emergency Alerts.
+
+## License and contributing
+
+Free to install and run as published. The source is public so you can read
+it, but it is not open source: modified versions may not be run or
+distributed. See [LICENSE](LICENSE). Issues and pull requests are welcome.

@@ -1,0 +1,65 @@
+WxAlerts for openHop Source-Available License, version 1.0
+
+Copyright (c) 2026 WX Alerts, Inc. All rights reserved.
+
+1. Definitions
+
+"Software" means the source code, built packages and documentation in this
+repository. "WxAlerts" means WX Alerts, Inc. "You" means the person or
+organization exercising rights under this license.
+
+2. What you may do
+
+You may, free of charge:
+
+a. download, install and run unmodified copies of the Software, for any
+   purpose, on equipment you own or control;
+b. make copies of the unmodified Software as needed to do that;
+c. read the source code.
+
+Use of the WxAlerts service through the Software is also subject to the
+WxAlerts Terms of Service at https://wxalerts.org/terms.
+
+3. What you may not do
+
+Except as section 4 allows, you may not:
+
+a. modify the Software or create derivative works of it;
+b. distribute, publish, sublicense or sell the Software, modified or not,
+   other than by linking to this repository or its releases;
+c. remove or alter any copyright, license or attribution notice;
+d. use the names or marks of WxAlerts except to state truthfully that you
+   use the Software.
+
+4. Contributions
+
+You may fork this repository on GitHub and modify the Software in your fork
+for the sole purpose of preparing and submitting a pull request to this
+repository. You may not run a modified version in service, or distribute it,
+unless WxAlerts has merged it into this repository.
+
+By submitting a pull request, an issue or any other contribution, you grant
+WxAlerts a perpetual, worldwide, irrevocable, royalty-free license to use,
+modify, distribute and relicense that contribution as part of the Software,
+and you state that you have the right to grant it.
+
+5. Termination
+
+Your rights under this license end automatically if you break its terms.
+WxAlerts may publish later versions of the Software under different terms.
+
+6. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. THE SOFTWARE RELAYS WEATHER INFORMATION AND IS
+NOT A SUBSTITUTE FOR OFFICIAL WARNING SYSTEMS. DELIVERY OVER A RADIO MESH IS
+NOT GUARANTEED.
+
+7. Limitation of liability
+
+TO THE EXTENT THE LAW ALLOWS, WXALERTS AND ITS CONTRIBUTORS ARE NOT LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS
+USE, WHETHER IN CONTRACT, TORT OR OTHERWISE.
+
+Questions and permission requests: legal@wxalerts.org
